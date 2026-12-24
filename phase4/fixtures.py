@@ -16,14 +16,15 @@ from benchmark.volume import BLOCK, allocated, bitmap, format_volume
 SEED = 410923
 
 
-def scattered(template, folder, keys, photos, seed):
+def scattered(template, folder, keys, photos, seed, *, variable=False):
     """Shuffle *all* runs together. Every file can require backward jumps."""
     rng = random.Random(seed)
     data = [(keys / (p["sha256"] + ".jpg")).read_bytes() for p in photos]
     rows = [[None] * clusters(len(d)) for d in data]
     pieces = []
     for i, row in enumerate(rows):
-        cuts = [0, *sorted(rng.sample(range(1, len(row)), 3)), len(row)]
+        count = rng.randint(2, min(6, len(row))) if variable else 4
+        cuts = [0, *sorted(rng.sample(range(1, len(row)), count - 1)), len(row)]
         pieces.extend((i, a, b) for a, b in pairwise(cuts))
     rng.shuffle(pieces)
     raw = bytearray(template.read_bytes())
@@ -49,7 +50,7 @@ def scattered(template, folder, keys, photos, seed):
         f.write(raw)
     return {
         "name": name,
-        "case": "scatter",
+        "case": "variable" if variable else "scatter",
         "image_sha256": digest(raw),
         "targets": [{"clusters": row, "damaged": []} for row in rows],
     }

@@ -31,7 +31,7 @@ def predict(g, method, models):
     return np.mean(result, axis=0)
 
 
-def search(raw, g, values, folder):
+def search(raw, g, values, folder, *, cache=None):
     """Use identical constraints, prefix evidence and beam budget for every ranker."""
     spans = g["spans"].tolist()
     chunks = [raw[a : a + n] for a, n in spans]
@@ -46,7 +46,8 @@ def search(raw, g, values, folder):
     for i, actions in probs.items():
         norm = float(np.logaddexp.reduce([v for _, v in actions]))
         probs[i] = [(j, v - norm) for j, v in actions]
-    memo = {}
+    memo = {} if cache is None else cache.copy()
+    initial_calls = len(memo)
 
     def inspect(path, data):
         if path not in memo:
@@ -168,7 +169,7 @@ def search(raw, g, values, folder):
                 "extents": extents,
             }
         )
-    return records, len(memo)
+    return records, len(memo) - initial_calls
 
 
 def recover(image, out, method, models):

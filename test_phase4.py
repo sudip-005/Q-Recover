@@ -234,3 +234,82 @@ def test_frozen_models_and_seal(tmp_path, backward):
     (models / "gnn42.npz").write_bytes(b"changed")
     with pytest.raises(ValueError, match="checkpoints"):
         verify_freeze(root, models)
+
+
+def test_prefix_evidence_and_cache(backward, tmp_path):
+    from phase4.context import enrich
+    from phase4.prefix_reader import heuristic
+    from phase4.reader import search
+
+    image, row = backward
+    raw = image.read_bytes()
+    base = graph(raw)
+    cache = {}
+    g = enrich(base, raw, cache)
+    y, _ = labels(g, [{"clusters": row, "damaged": []}])
+    assert all(np.array_equal(base[k], g[k]) for k in base)
+    assert (g["local"][y == 1, 5] > 0).all()
+    # Backward evidence comes only from legal prefixes in the same history.
+    assert len(g["to"]) and (y[g["to"][g["message"][:, 0] > 0]] == 1).all()
+    fresh = tmp_path / "fresh"
+    cached = tmp_path / "cached"
+    fresh.mkdir()
+    cached.mkdir()
+    before = len(cache)
+    a, calls = search(raw, g, heuristic(g), fresh)
+    b, reuse = search(raw, g, heuristic(g), cached, cache=cache)
+    assert a == b and calls > reuse and len(cache) == before
+    assert (
+        (fresh / a[0]["name"]).read_bytes()
+        == (cached / b[0]["name"]).read_bytes()
+        == sample()
+    )
+
+
+def test_context_cap_and_no_invented_links(backward, monkeypatch):
+    from phase4 import context
+
+    image, _ = backward
+    raw = image.read_bytes()
+    original = graph(raw)
+    monkeypatch.setattr(context, "LIMIT", 1)
+    changed = context.enrich(original, raw)
+    assert not len(changed["message"])
+    assert not changed["local"].any()
+    np.testing.assert_array_equal(changed["edges"], original["edges"])
+
+
+def test_prefix_batched_and_portable(backward):
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("sklearn")
+    pytest.importorskip("torch_geometric")
+    from phase4.context import contextual
+    from phase4.prefix_score import features, forward
+    from phase4.prefix_train import PrefixRanker, batches, convert
+
+    image, row = backward
+    g = contextual(image.read_bytes())
+    y, _ = labels(g, [{"clusters": row, "damaged": []}])
+    f, s, targets, n = next(batches(convert([(g, y), (g, y)])))
+    assert n == 2 * len(g["x"]) and s[len(y) :].min() >= len(g["x"])
+    assert len(targets) == 2 * len(y)
+    for graph_mode in (False, True):
+        net = PrefixRanker(graph_mode).eval()
+        with torch.no_grad():
+            ref = net(*f).numpy()
+        w = {k: v.numpy() for k, v in net.state_dict().items()}
+        single = forward(features(g), w)
+        np.testing.assert_allclose(np.tile(single, 2), ref, atol=1e-5)
+
+
+def test_prefix_does_not_mutate_old_inputs(backward):
+    from phase4.context import enrich
+    from phase4.prefix_score import features
+
+    image, _ = backward
+    raw = image.read_bytes()
+    g = enrich(graph(raw), raw)
+    snapshot = {k: v.copy() for k, v in g.items()}
+    features(g)
+    for k, expected in snapshot.items():
+        np.testing.assert_array_equal(g[k], expected)

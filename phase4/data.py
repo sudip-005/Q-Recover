@@ -165,7 +165,7 @@ def extra_volumes(roots, folder, template):
             yield group, folder / entry["name"], root / "private", g["photos"], entry
 
 
-def prepare(pilot, previous, fresh, out, split, jobs=4, augment=()):
+def prepare(pilot, previous, fresh, out, split, jobs=4, augment=(), context=False):
     if split not in ("train", "validation"):
         raise ValueError("Keep evaluation data outside training")
     folder = out / split
@@ -189,7 +189,7 @@ def prepare(pilot, previous, fresh, out, split, jobs=4, augment=()):
                 sys.executable,
                 "-B",
                 "-m",
-                "phase4.graph",
+                "phase4.context" if context else "phase4.graph",
                 "/volume.img",
                 "/out/graph.npz",
             ],
@@ -238,6 +238,15 @@ if __name__ == "__main__":
     for name in ("pilot", "previous", "fresh", "out"):
         p.add_argument(name, type=Path)
     p.add_argument("--augment", nargs="+", type=Path, default=[])
+    p.add_argument("--context", action="store_true")
     a = p.parse_args()
     for split in ("train", "validation"):
-        prepare(a.pilot, a.previous, a.fresh, a.out, split, augment=a.augment)
+        prepare(
+            a.pilot,
+            a.previous,
+            a.fresh,
+            a.out,
+            split,
+            augment=a.augment,
+            context=a.context,
+        )

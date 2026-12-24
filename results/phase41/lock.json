@@ -1,0 +1,69 @@
+{
+  "base": "d9a9ae9c5c895e9983628d061cb619cc01c017a5",
+  "models": {
+    "local42.npz": "39d7c59ea8034e229d335f6e3b847d2b5b815445e68ec20c16b5cccc00140e15",
+    "local43.npz": "cd618b21e70971986559c8fc29da95bf4d56a7504e245a1a0f8a9a3bb4e3aa9c",
+    "local44.npz": "42416822c06e494d0edb1e8a79c4f3a4f30a3d167653c8e4e7526a27dc848896",
+    "prefix42.npz": "27fe96866a45233cb814d915b19a7a765c7587e3f31aa4a5c6e658cd6d7da7b5",
+    "prefix43.npz": "2bf20a82ef2a86a2454e28a318a0e9c28f5b88fd07b01f3cf670408260ddfab9",
+    "prefix44.npz": "146be8a57b92bf65548a982425f0f5e9337315affbc2dae575345508b7383d83"
+  },
+  "reference": {
+    "boost42.npz": "a556b5e41c7f7fbe988615beb58d50b61e9f02073d0da1bbcccb7b26804ca59e",
+    "gnn42.npz": "7b23fd470dcb67e3cb56d44e0688d707b452d77d9c3062ff3ac3c7594a92014a",
+    "gnn43.npz": "4c3dcf99d6b4900ffc6eb6ce70fb84596069c23c0c2523ceed137ba844ed70be",
+    "gnn44.npz": "155015b3e60847f249cbaf8c8f35957ab5d22d149d2346a1ebbfe670ef91e5c6",
+    "mlp42.npz": "caff6e4cfe5a07b7849a7a8d39d118d08960c8c4870c5c32212a135836d18a7e",
+    "mlp43.npz": "91b89796681f0bf8d14c050abc27f583445b640fc3d231a2fcd35ab5e564b5bf",
+    "mlp44.npz": "a4b732558c422381b2a283c6b73c121509ff91ebfdbe0c2f3763486dedb64024"
+  },
+  "indexes": {
+    "train": "78fa703accc4cd8d01bec8ccaab8fd883d87bd24063b9f7b0c3846968659cba2",
+    "validation": "5ff3868b19ebbdc44a51585deb39df7fda6698eea887a937644910e22b8db28d"
+  },
+  "seal": "4189dbb53bda382db94515797efb68f8b5594ece15561836b75265c7d267ebd4",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "link_features": [
+    "stop",
+    "header",
+    "end",
+    "target_end",
+    "back",
+    "nearest",
+    "gap",
+    "length_delta",
+    "hist_delta",
+    "entropy_delta",
+    "stuff_delta",
+    "boundary_delta",
+    "tested",
+    "open",
+    "finished",
+    "seam",
+    "increase",
+    "support"
+  ],
+  "message_features": [
+    "finished",
+    "seam",
+    "increase",
+    "hops"
+  ],
+  "prefix_width": 6,
+  "probe_limit": 80000,
+  "search_width": 4,
+  "stop": 0.98,
+  "timeout_seconds": 150,
+  "python": "3.12.16",
+  "dependencies": {
+    "numpy": "2.3.5",
+    "torch": "2.6.0+cpu",
+    "torch-geometric": "2.6.1",
+    "dissect.ntfs": "3.16",
+    "Pillow": "13.0.0"
+  }
+}
