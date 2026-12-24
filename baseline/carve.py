@@ -36,6 +36,9 @@ _edge.argtypes = (
     ctypes.POINTER(ctypes.c_double),
 )
 _edge.restype = None
+_preview = _decoder.valid_preview
+_preview.argtypes = (ctypes.c_char_p, ctypes.c_ulong)
+_preview.restype = ctypes.c_int
 _probe = _decoder.inspect_prefix
 _probe.argtypes = (ctypes.c_char_p, ctypes.c_ulong, ctypes.POINTER(ctypes.c_double))
 _probe.restype = ctypes.c_long
@@ -55,29 +58,76 @@ def continuity(data):
             ):
                 return -1, seam.value
             validate_jpeg(exact)
+            if not valid_previews(exact):
+                return -1, seam.value
         except (ValueError, OSError, SyntaxError):
             return -1, seam.value
     return size, seam.value
 
 
-def scan_offset(data):
-    """Find the SOS payload end without interpreting marker bytes in APP data."""
+def header_segments(data):
+    """Walk length-delimited JPEG segments, stopping at scan data."""
+
     pos = 2
     while pos < len(data):
         if data[pos] != 255:
-            return None
+            return
         while pos < len(data) and data[pos] == 255:
             pos += 1
         if pos + 3 > len(data):
-            return None
+            return
         marker = data[pos]
         size = int.from_bytes(data[pos + 1 : pos + 3], "big")
         if size < 2:
-            return None
-        pos += size + 1
+            return
+        end = pos + size + 1
+        if end > len(data):
+            return
+        yield marker, pos + 3, end
+        pos = end
         if marker == 0xDA:
-            return pos if pos <= len(data) else None
+            return
+
+
+def scan_offset(data):
+    """Find the SOS payload end without interpreting marker bytes in APP data."""
+    for marker, _, end in header_segments(data):
+        if marker == 0xDA:
+            return end
     return None
+
+
+def valid_previews(data):
+    """Check JPEG thumbnails in Photoshop APP13 resources independently."""
+    signature = b"Photoshop 3.0\0"
+    for marker, start, end in header_segments(data):
+        if marker != 0xED or not data.startswith(signature, start, end):
+            continue
+        pos = start + len(signature)
+        while pos + 7 <= end and data.startswith(b"8BIM", pos):
+            kind = int.from_bytes(data[pos + 4 : pos + 6], "big")
+            # Even-padded Pascal resource name followed by a 32-bit size.
+            name = data[pos + 6] + 1
+            length = pos + 6 + name + (name & 1)
+            body = length + 4
+            if body > end:
+                return False
+            n = int.from_bytes(data[length:body], "big")
+            if body + n > end:
+                return False
+            if kind in (0x0409, 0x040C):
+                if n < 28:
+                    return False
+                if int.from_bytes(data[body : body + 4], "big") == 1:
+                    size = int.from_bytes(data[body + 20 : body + 24], "big")
+                    if not size or size > n - 28:
+                        return False
+                    thumb = data[body + 28 : body + 28 + size]
+                    # Do not recurse into nested metadata.
+                    if not _preview(thumb, size):
+                        return False
+            pos = body + n + (n & 1)
+    return True
 
 
 def foreign(chunk):
@@ -312,12 +362,21 @@ def metadata_extents(raw, bits, block):
             chunk = data[pos : pos + block]
             # Only suspect high-diversity binary clusters containing many
             # unescaped FF bytes. JPEG thumbnails use FF00 stuffing.
-            if (
-                chunk.startswith(SOI)
-                or chunk.count(b"\xff") - chunk.count(b"\xff\x00") < 8
-                or chunk.count(b"\xff\x00") > 1
-                or not uniform_bytes(chunk)
-            ):
+            # Repeated plain-text records can interrupt metadata. Keep
+            # XML tags and whitespace-only XMP padding as candidates.
+            records = (
+                chunk.count(b"\n") >= 4
+                and b"<" not in chunk
+                and b">" not in chunk
+                and len(chunk.strip()) > block // 2
+                and all(32 <= c < 127 or c in (9, 10, 13) for c in chunk)
+            )
+            random_data = (
+                chunk.count(b"\xff") - chunk.count(b"\xff\x00") >= 4
+                and chunk.count(b"\xff\x00") <= 1
+                and uniform_bytes(chunk)
+            )
+            if chunk.startswith(SOI) or not (records or random_data):
                 continue
             if pos > begin:
                 yield start + begin, data[begin:pos]

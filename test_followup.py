@@ -103,3 +103,36 @@ def test_followup_requires_verified_exclusions(tmp_path):
     (tmp_path / "private" / "pets-0.json").write_text("{}")
     with pytest.raises(ValueError, match="manifest changed"):
         exclusions(tmp_path)
+
+
+def test_corrupt_photoshop_thumbnail_invalidates_complete_claim():
+    photo = sample()
+    thumb = photo
+    meta = (1).to_bytes(4, "big") + bytes(16) + len(thumb).to_bytes(4, "big") + bytes(4)
+    item = meta + thumb
+    resource = (
+        b"Photoshop 3.0\0"
+        + b"8BIM\x04\x0c\0\0"
+        + len(item).to_bytes(4, "big")
+        + item
+        + bytes(len(item) % 2)
+    )
+    segment = b"\xff\xed" + (len(resource) + 2).to_bytes(2, "big") + resource
+    jpeg = photo[:2] + segment + photo[2:]
+    assert continuity(jpeg)[0] == len(jpeg)
+    bad = bytearray(jpeg)
+    pos = jpeg.index(thumb) + len(thumb) - 2
+    bad[pos : pos + 2] = bytes(2)
+    # The primary image still opens, even though the thumbnail has no EOI.
+    with Image.open(io.BytesIO(bad)) as decoded:
+        decoded.load()
+    assert continuity(bytes(bad))[0] == -1
+
+
+def test_metadata_does_not_confuse_xmp_padding_and_text_records():
+    tail = b"/x:xmpmeta>\n".ljust(BLOCK, b" ")
+    log = (b"record 1930\n" * BLOCK)[:BLOCK]
+    assert list(metadata_extents(tail + log + tail, bytes(1), BLOCK)) == [
+        (0, tail),
+        (2 * BLOCK, tail),
+    ]

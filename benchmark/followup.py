@@ -14,24 +14,28 @@ SPLITS = ("pets", "imagenette")
 FOLLOWUP = (*CASES, "mixed_shuffle")
 
 
-def exclusions(previous):
+def exclusions(previous, sources=(*SPLITS, "caltech")):
     """Read fingerprints only from previously evaluated groups."""
     seal = json.loads((previous / "seal.json").read_text())
     prior = []
-    for source in (*SPLITS, "caltech"):
+    for source in sources:
         for i in range(0, 40, BATCH):
             name = f"{source}-{i}.json"
             blob = (previous / "private" / name).read_bytes()
             if digest(blob) != seal[name]:
                 raise ValueError("Previous manifest changed")
             prior.extend(json.loads(blob)["photos"])
-    if len({p["sha256"] for p in prior}) != 120:
+    if len({p["sha256"] for p in prior}) != 40 * len(sources):
         raise ValueError("Incomplete previous cohort")
     return prior
 
 
-def build(sources, previous, root):
+def build(sources, previous, root, followup=None):
     prior = exclusions(previous)
+    seed = SEED
+    if followup is not None:
+        prior.extend(exclusions(followup, SPLITS))
+        seed = 351903
     root.mkdir(parents=True, exist_ok=False)
     keys = root / "private"
     keys.mkdir(mode=0o700)
@@ -39,7 +43,7 @@ def build(sources, previous, root):
     format_volume(template)
     for split in SPLITS:
         source = split + ".tgz"
-        photos = select(sources / source, keys, prior, seed=SEED)
+        photos = select(sources / source, keys, prior, seed=seed)
         folder = root / "inputs" / split
         folder.mkdir(parents=True)
         for i in range(0, len(photos), BATCH):
@@ -50,7 +54,7 @@ def build(sources, previous, root):
                 photos[i : i + BATCH],
                 i,
                 source,
-                seed_id=SEED,
+                seed_id=seed,
                 cases=FOLLOWUP,
                 tight=True,
             )
@@ -66,5 +70,10 @@ if __name__ == "__main__":
     parser.add_argument("archives", type=Path)
     parser.add_argument("previous", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--exclude-followup",
+        type=Path,
+        help="Exclude the first follow-up cohort and build the final check",
+    )
     args = parser.parse_args()
-    build(args.archives, args.previous, args.output)
+    build(args.archives, args.previous, args.output, args.exclude_followup)

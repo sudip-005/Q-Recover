@@ -210,3 +210,28 @@ void block_edge_profile(const unsigned char *rgb, size_t width, size_t height,
     }
 
 }
+
+/* Embedded previews are often edited and re-encoded. Check their stream
+ * structure independently, without applying the join-ranking heuristics. */
+static int read_preview(j_decompress_ptr info, struct errors *errors,
+                        const unsigned char *data, unsigned long size) {
+    if (setjmp(errors->fail)) return 0;
+    jpeg_create_decompress(info);
+    jpeg_mem_src(info, data, size);
+    if (jpeg_read_header(info, TRUE) != JPEG_HEADER_OK ||
+        (double)info->image_width * info->image_height > 16000000)
+        return 0;
+    if (!jpeg_read_coefficients(info) || info->src->bytes_in_buffer) return 0;
+    return jpeg_finish_decompress(info);
+}
+
+int valid_preview(const unsigned char *data, unsigned long size) {
+    struct jpeg_decompress_struct info = {0};
+    struct errors errors;
+    info.err = jpeg_std_error(&errors.base);
+    errors.base.error_exit = reject;
+    errors.base.emit_message = message;
+    int result = read_preview(&info, &errors, data, size);
+    jpeg_destroy_decompress(&info);
+    return result;
+}
