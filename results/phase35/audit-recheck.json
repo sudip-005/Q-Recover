@@ -1,0 +1,21 @@
+{
+  "four": {
+    "targets": 150,
+    "exact": 149,
+    "partial": 1
+  },
+  "missing": {
+    "targets": 150,
+    "partial": 150
+  },
+  "shuffled": {
+    "targets": 150,
+    "partial": 13,
+    "exact": 137
+  },
+  "residue": {
+    "targets": 150,
+    "exact": 141,
+    "partial": 5
+  }
+}

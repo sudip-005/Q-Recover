@@ -2,7 +2,9 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
-**Phase 3 improved.** Q-Recover matched all 270 fully surviving validation targets byte for byte and returned 45 incomplete targets as partial files. These scenarios reuse 45 photos. On a separate stress layout with uneven, shuffled fragments, exact recovery rose from 10 to 41 of 45. Four remained partial.
+**Phase 3.5 | Robustness and generalization.** The reader recovered 141 of the 150 photos from the nonzero-gap audit that defeated Phase 3. In a separate frozen evaluation on Caltech 101 it recovered 156 of 178 intact targets. One complete claim was wrong. Each target represents a photo in a particular layout.
+
+[Results, limitations and replay instructions](PHASE35.md) · [Before and after](results/phase35/comparison.csv) · [Frozen protocol](results/phase35/PROTOCOL.md)
 
 [Phase 3 report and setup](PHASE3.md) · [Validation metrics](results/validation.json) · [Training metrics](results/train.json) · [Stress metrics](results/stress.json)
 
@@ -52,6 +54,7 @@ The reader opens the image read-only, looks up the file in the NTFS Master File 
 | 1 | Define scoring and verify intact extraction | Passed |
 | 2 | Build a 300-photo pilot with block maps and controlled deletions | Passed |
 | 3 | Implement carving and compare with PhotoRec | Passed |
+| 3.5 | Test nonzero boundaries, damage and independent photos | Evaluated |
 | 4 | Train a graph neural network to score fragment joins | Next |
 | 5 | Compare quantum-inspired search with classical solvers | Planned |
 | 6 | Calibrate confidence and integrate recovery | Planned |
