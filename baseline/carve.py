@@ -21,10 +21,12 @@ FORWARD = 16
 RETRY_FORWARD = 32
 BACKWARD = 8
 MAX_SECOND_EDGE = 40.0
+MAX_THIRD_EDGE = 16.0
+MAX_INTERIOR_EDGE = 48.0
 MIN_MARGIN = 2.0
 
 _decoder = ctypes.CDLL(str(Path(__file__).with_name("decoder.so")))
-_edge = _decoder.block_edges
+_edge = _decoder.block_edge_profile
 _edge.argtypes = (
     ctypes.c_char_p,
     ctypes.c_size_t,
@@ -56,7 +58,70 @@ def continuity(data):
     return size, seam.value
 
 
-def segments(raw, bits, block):
+def scan_offset(data):
+    """Find the SOS payload end without interpreting marker bytes in APP data."""
+    pos = 2
+    while pos < len(data):
+        if data[pos] != 255:
+            return None
+        while pos < len(data) and data[pos] == 255:
+            pos += 1
+        if pos + 3 > len(data):
+            return None
+        marker = data[pos]
+        size = int.from_bytes(data[pos + 1 : pos + 3], "big")
+        if size < 2:
+            return None
+        pos += size + 1
+        if marker == 0xDA:
+            return pos if pos <= len(data) else None
+    return None
+
+
+def foreign(chunk):
+    """A baseline entropy stream can contain FF00, restart markers and EOI."""
+    if len(chunk) >= 512 and all(32 <= c < 127 or c in (9, 10, 13) for c in chunk):
+        return True
+    pos = 0
+    while True:
+        pos = chunk.find(b"\xff", pos)
+        if pos < 0:
+            return False
+        while pos < len(chunk) and chunk[pos] == 255:
+            pos += 1
+        if pos == len(chunk):
+            return False
+        marker = chunk[pos]
+        if marker == 0xD9:
+            return False
+        if marker and not 0xD0 <= marker <= 0xD7:
+            return True
+        pos += 1
+
+
+def split_extent(data, start, block):
+    """Remove incompatible clusters even when there is no zero padding."""
+    first = 0
+    if data.startswith(SOI):
+        scan = scan_offset(data)
+        # Incomplete headers are handled by the strict decoder, never by
+        # scanning EXIF thumbnails or tables as entropy.
+        if scan is None:
+            yield start, data
+            return
+        first = (scan + block - 1) // block * block
+    begin = 0
+    for pos in range(first, len(data), block):
+        chunk = data[pos : pos + block]
+        if foreign(chunk):
+            if pos > begin:
+                yield start + begin, data[begin:pos]
+            begin = pos + block
+    if begin < len(data):
+        yield start + begin, data[begin:]
+
+
+def extents(raw, bits, block):
     """Split free space at allocated clusters, zero clusters and new headers."""
     zero = bytes(block)
     start = None
@@ -71,6 +136,41 @@ def segments(raw, bits, block):
             start = offset
     if start is not None:
         yield start, raw[start : len(raw) // block * block]
+
+
+def guided_extent(start, data, block):
+    """Back up to the last viable cluster boundary on a decoder contradiction."""
+    if (
+        not data.startswith(SOI)
+        or len(data) <= block
+        or len(data) > MAX_BYTES
+        or scan_offset(data) is None
+        or continuity(data)[0] >= 0
+    ):
+        yield start, data
+        return
+    # Narrow the first hard failure; never remove bytes from the middle of
+    # a cluster or accept a file using the decoder's error concealment.
+    lo, hi = 0, len(data) // block
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if continuity(data[: mid * block])[0] < 0:
+            hi = mid
+        else:
+            lo = mid
+    if not lo:
+        yield start, data
+        return
+    yield start, data[: lo * block]
+    if hi * block < len(data):
+        yield start + hi * block, data[hi * block :]
+
+
+def segments(raw, bits, block):
+    """Split at nonzero data that cannot continue a baseline JPEG scan."""
+    for start, data in extents(raw, bits, block):
+        for pos, chunk in split_extent(data, start, block):
+            yield from guided_extent(pos, chunk, block)
 
 
 def shortlist(runs, forward=FORWARD):
@@ -91,10 +191,10 @@ def proximity(start, end, other, other_end, block):
 
 
 def edge_costs(data):
-    """Return the two largest excess RGB changes at eight-row boundaries."""
+    """Return three peak row changes and the strongest interior change."""
     with Image.open(io.BytesIO(data), formats=["JPEG"]) as photo:
         rgb = photo.convert("RGB")
-        edges = (ctypes.c_double * 2)()
+        edges = (ctypes.c_double * 4)()
         _edge(rgb.tobytes(), rgb.width, rgb.height, edges)
         return tuple(edges)
 
@@ -119,9 +219,13 @@ def finalists(complete, runs, pool, block):
                 size, _ = continuity(data)
             if size <= len(data) - len(runs[order[-1]]):
                 continue
-            peak, second = edge_costs(data[:size])
+            peak, second, third, interior = edge_costs(data[:size])
             # One sharp edge can be a genuine image border.
-            if second > MAX_SECOND_EDGE:
+            if (
+                second > MAX_SECOND_EDGE
+                or third > MAX_THIRD_EDGE
+                or interior > MAX_INTERIOR_EDGE
+            ):
                 continue
             distance = sum(
                 proximity(a, a + len(runs[a]), b, b + len(runs[b]), block)
@@ -175,6 +279,42 @@ def search(head, runs, pool, block, used):
     return (head,), 0
 
 
+def metadata_paths(raw, bits, block, runs, found):
+    """Retry incomplete APP segments without applying scan rules to opaque bytes."""
+    pending = [
+        head
+        for head, (_, size) in found.items()
+        if not size and scan_offset(runs[head]) is None
+    ]
+    if not pending:
+        return {}
+    claimed = {
+        c
+        for path, size in found.values()
+        if size
+        for a in path
+        for c in range(a, a + len(runs[a]), block)
+    }
+    # Avoid overlapping any primary reconstruction, including split runs.
+    coarse = {
+        a: data
+        for a, data in extents(raw, bits, block)
+        if all(c not in claimed for c in range(a, a + len(data), block))
+    }
+    pool = shortlist(coarse, RETRY_FORWARD)
+    used = set()
+    fallback = {}
+    for head in pending:
+        if head not in coarse:
+            continue
+        path, size = search(head, coarse, pool, block, used)
+        if size:
+            used.update(path)
+            found[head] = path, size
+            fallback[head] = coarse
+    return fallback
+
+
 def carve(image, output):
     if not image.is_file() or image.stat().st_size > 256 * 1024**2:
         raise ValueError("Expected a regular NTFS fixture up to 256 MiB")
@@ -201,18 +341,25 @@ def carve(image, output):
         if path and not size and (len(used) > occupied or wider):
             retries.append(head)
             path, size = search(head, runs, extended, block, used)
-        data = runs[head]
+            if size:
+                used.update(path)
+        found[head] = path, size
+
+    fallback = metadata_paths(raw, bits, block, runs, found)
+    for head, (path, size) in found.items():
+        source = fallback.get(head, runs)
+        data = source[head]
         if not path:
             results.append({"header": head, "status": "rejected", "extents": []})
             continue
-        if size:
-            used.update(path)
         name = f"{head:012x}" + (".jpg" if size else ".partial")
-        remaining = size or len(data)
+        # Partial exports stop at the first cluster. Never append a
+        # speculative continuation to a partial file.
+        remaining = size or min(len(data), block)
         extents = []
         with (output / name).open("xb") as dst:
             for pos in path:
-                chunk = runs[pos][:remaining]
+                chunk = source[pos][:remaining]
                 dst.write(chunk)
                 extents.append([pos, len(chunk)])
                 remaining -= len(chunk)
@@ -231,6 +378,7 @@ def carve(image, output):
         "pool": pool,
         "retry_pool": extended,
         "retried": retries,
+        "metadata_recovered": list(fallback),
         "outputs": results,
     }
     (output / "report.json").write_text(json.dumps(report) + "\n")

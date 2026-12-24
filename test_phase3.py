@@ -154,7 +154,9 @@ def test_adjacent_swaps_respect_pool(monkeypatch):
     pool = {0: [1, 2], 1: [2, 3], 2: [1, 3], 3: []}
     monkeypatch.setattr(module, "continuity", lambda data: (len(data), 0))
     monkeypatch.setattr(
-        module, "edge_costs", lambda data: (0, 0) if data[1] == 2 else (30, 15)
+        module,
+        "edge_costs",
+        lambda data: (0, 0, 0, 0) if data[1] == 2 else (30, 15, 0, 30),
     )
     original = {(0, 1, 2, 3): 4}
     candidates = list(module.finalists(original, runs, pool, 1))

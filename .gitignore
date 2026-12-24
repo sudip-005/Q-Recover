@@ -14,3 +14,6 @@ data/
 flower_photos.tgz
 *.zip
 baseline/decoder.so
+*.tgz
+*.tar.gz
+*.partial

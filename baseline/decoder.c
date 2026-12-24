@@ -97,20 +97,26 @@ static double row_change(const unsigned char *row, size_t stride) {
     return total / stride;
 }
 
-void block_edges(const unsigned char *rgb, size_t width, size_t height,
+void block_edge_profile(const unsigned char *rgb, size_t width, size_t height,
                  double *edges) {
     const size_t stride = 3 * width;
-    edges[0] = edges[1] = 0;
+    edges[0] = edges[1] = edges[2] = edges[3] = 0;
     for (size_t y = 8; y + 2 < height; y += 8) {
         const unsigned char *row = rgb + (y - 1) * stride;
         double edge = row_change(row, stride)
             - (row_change(row - 2 * stride, stride)
                + row_change(row + 2 * stride, stride)) * 0.5;
+        /* Ignore outer borders for the single strong-edge test. */
+        if (y >= 16 && y + 16 <= height && edge > edges[3]) edges[3] = edge;
         if (edge > edges[0]) {
+            edges[2] = edges[1];
             edges[1] = edges[0];
             edges[0] = edge;
         } else if (edge > edges[1]) {
+            edges[2] = edges[1];
             edges[1] = edge;
+        } else if (edge > edges[2]) {
+            edges[2] = edge;
         }
     }
 
