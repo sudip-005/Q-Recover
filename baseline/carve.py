@@ -354,6 +354,15 @@ def uniform_bytes(chunk):
     return abs(statistic - 255) <= 3 * math.sqrt(2 * 255)
 
 
+def random_residue(chunk):
+    """Likely unrelated bytes, with numerous unescaped JPEG markers."""
+    return (
+        chunk.count(b"\xff") - chunk.count(b"\xff\x00") >= 4
+        and chunk.count(b"\xff\x00") <= 1
+        and uniform_bytes(chunk)
+    )
+
+
 def metadata_extents(raw, bits, block):
     """Split random residue without treating XML or embedded previews as scans."""
     for start, data in extents(raw, bits, block):
@@ -376,12 +385,7 @@ def split_metadata(start, data, block):
             and len(chunk.strip()) > block // 2
             and all(32 <= c < 127 or c in (9, 10, 13) for c in chunk)
         )
-        random_data = (
-            chunk.count(b"\xff") - chunk.count(b"\xff\x00") >= 4
-            and chunk.count(b"\xff\x00") <= 1
-            and uniform_bytes(chunk)
-        )
-        if chunk.startswith(SOI) or not (records or random_data):
+        if chunk.startswith(SOI) or not (records or random_residue(chunk)):
             continue
         if pos > begin:
             yield start + begin, data[begin:pos]
@@ -445,6 +449,54 @@ def backward_conflict(path, unresolved):
     )
 
 
+def retry_false_endings(runs, found, sources, block):
+    """Try a boundary before random data containing an accidental EOI.
+
+    Only reconsider unresolved paths after normal and metadata searches.
+    A genuine EOI followed by random slack keeps its original priority.
+    """
+    pending = {h for h, (path, size) in found.items() if path and not size}
+    if not pending:
+        return []
+    claimed = {
+        c
+        for h, (path, size) in found.items()
+        if size
+        for a in path
+        for c in range(a, a + len(sources.get(h, runs)[a]), block)
+    }
+    available = {}
+    trimmed = set()
+    for pos, data in runs.items():
+        if any(c in claimed for c in range(pos, pos + len(data), block)):
+            continue
+        if (
+            not data.startswith(SOI)
+            and len(data) > block
+            and b"\xff\xd9" in data[-block:]
+            and random_residue(data[-block:])
+        ):
+            data = data[:-block]
+            trimmed.add(pos)
+        available[pos] = data
+    if not trimmed:
+        return []
+    pool = shortlist(available, RETRY_FORWARD, RETRY_FORWARD)
+    used = set()
+    recovered = []
+    for head in sorted(pending):
+        if head not in available:
+            continue
+        path, size = search(head, available, pool, block, used, width=RETRY_BEAM)
+        if size and trimmed.intersection(path) and not backward_conflict(path, pending):
+            found[head] = path, size
+            sources[head] = available
+            used.update(path)
+            pending.remove(head)
+            recovered.append(head)
+    return recovered
+
+
 def carve(image, output):
     if not image.is_file() or image.stat().st_size > 256 * 1024**2:
         raise ValueError("Expected a regular NTFS fixture up to 256 MiB")
@@ -492,6 +544,8 @@ def carve(image, output):
                 used.update(path)
                 found[head] = path, size
     fallback = metadata_paths(raw, bits, block, runs, found)
+    metadata_recovered = list(fallback)
+    false_endings = retry_false_endings(runs, found, fallback, block)
     for head, (path, size) in found.items():
         source = fallback.get(head, runs)
         data = source[head]
@@ -526,7 +580,8 @@ def carve(image, output):
         "retried": retries,
         "remaining_pool": later,
         "withheld_conflicts": withheld,
-        "metadata_recovered": list(fallback),
+        "metadata_recovered": metadata_recovered,
+        "false_endings_recovered": false_endings,
         "outputs": results,
     }
     (output / "report.json").write_text(json.dumps(report) + "\n")

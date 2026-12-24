@@ -190,3 +190,44 @@ def test_single_cliff_and_small_texture_changes(monkeypatch):
     assert list(finalists({(0, 1024): 11}, runs, shortlist(runs), 512))
     monkeypatch.setattr(module, "edge_costs", lambda data: (42, 41, 5, 42))
     assert not list(finalists({(0, 1024): 11}, runs, shortlist(runs), 512))
+
+
+@pytest.mark.parametrize("offset", [0, 31, 255, 1023, 2047])
+def test_random_gap_with_false_end_marker(tmp_path, offset):
+    from baseline.carve import carve
+    from benchmark.score import verify_copy
+    from benchmark.volume import allocated, bitmap
+
+    image = tmp_path / "decoy.img"
+    format_volume(image)
+    bits = bitmap(image)
+    raw = bytearray(image.read_bytes())
+    start = (
+        next(
+            i
+            for i in range(1, 3000)
+            if all(not allocated(bits, c) for c in range(i - 1, i + 7))
+        )
+        * BLOCK
+    )
+    photo = sample()
+    noise = bytearray(random.Random(765).randbytes(BLOCK))
+    # The decoy must be the first marker, regardless of the random seed.
+    noise[:offset] = noise[:offset].replace(b"\xff", b"\x83")
+    noise[offset : offset + 2] = b"\xff\xd9"
+    packed = (
+        photo[:BLOCK]
+        + bytes(BLOCK)
+        + photo[BLOCK : 2 * BLOCK]
+        + noise
+        + photo[2 * BLOCK :]
+    )
+    raw[start : start + len(packed)] = packed
+    image.write_bytes(raw)
+    dest = tmp_path / "out"
+    report = carve(image, dest)
+    assert report["false_endings_recovered"] == [start]
+    recovered = report["outputs"][0]
+    assert recovered["status"] == "complete"
+    assert (dest / recovered["name"]).read_bytes() == photo
+    verify_copy(raw, recovered, photo)
