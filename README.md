@@ -2,7 +2,19 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
-**Phase 2 completed.** The benchmark contains 300 distinct photos in 140 NTFS images. All seven deletion and fragmentation scenarios passed replay checks. Phase 3 will test how many files a recovery algorithm can reconstruct.
+**Phase 3 baseline.** Q-Recover reconstructed 258 of 270 fully surviving targets in controlled validation. Five proposed complete files contained incorrect bytes. All 45 missing-fragment cases produced partial outputs. The 45 validation photos each appear in seven scenarios.
+
+[Phase 3 report and setup](PHASE3.md) · [Validation metrics](results/validation.json) · [Training metrics](results/train.json)
+
+## Carve deleted photos
+
+After the [Linux build steps](PHASE3.md#run-the-baseline), use a fresh destination for a controlled NTFS volume image.
+
+```bash
+python -m baseline sample.img artifacts/recovered
+```
+
+Check the exported byte ranges in `report.json`. Treat every complete image as a candidate until verified against an independent original.
 
 [Build or replay the pilot](PHASE2.md) · [Pilot results](phase2_results.json) · [Benchmark code](benchmark/)
 
@@ -39,8 +51,8 @@ The reader opens the image read-only, looks up the file in the NTFS Master File 
 |---|---|---|
 | 1 | Define scoring and verify intact extraction | Passed |
 | 2 | Build a 300-photo pilot with block maps and controlled deletions | Passed |
-| 3 | Implement carving and compare with PhotoRec | Next |
-| 4 | Train a graph neural network to score fragment joins | Planned |
+| 3 | Implement carving and compare with PhotoRec | Passed |
+| 4 | Train a graph neural network to score fragment joins | Next |
 | 5 | Compare quantum-inspired search with classical solvers | Planned |
 | 6 | Calibrate confidence and integrate recovery | Planned |
 | 7 | Evaluate on held-out disk images | Planned |

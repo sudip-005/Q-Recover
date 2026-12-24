@@ -13,3 +13,4 @@ data/
 **/inputs/
 flower_photos.tgz
 *.zip
+baseline/decoder.so

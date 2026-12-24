@@ -12,7 +12,7 @@ sudo apt-get install -y python3-venv ntfs-3g bubblewrap curl
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m pytest -q
+python -m pytest -q test_phase1.py test_phase2.py
 ```
 
 If you have the pilot ZIP, extract it outside the repository. For example, with the extracted pilot folder next to the repository, run
