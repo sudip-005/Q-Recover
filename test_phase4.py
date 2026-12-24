@@ -313,3 +313,98 @@ def test_prefix_does_not_mutate_old_inputs(backward):
     features(g)
     for k, expected in snapshot.items():
         np.testing.assert_array_equal(g[k], expected)
+
+
+def test_prefix_uses_only_the_volume(backward, tmp_path):
+    image, _ = backward
+    key = tmp_path / "secret"
+    key.write_bytes(b"label")
+    folder = tmp_path / "output"
+    folder.mkdir()
+    cmd = isolated(image, folder, key) + [
+        sys.executable,
+        "-B",
+        "-m",
+        "phase4.context",
+        "/volume.img",
+    ]
+    subprocess.run([*cmd, "/out/a.npz"], check=True)
+    key.write_bytes(b"changed")
+    subprocess.run([*cmd, "/out/b.npz"], check=True)
+    assert (folder / "a.npz").read_bytes() == (folder / "b.npz").read_bytes()
+
+
+def test_prefix_lock_and_shared_comparison(backward, tmp_path):
+    from pathlib import Path
+
+    from phase4.prefix_eval import REFERENCE, verify
+    from phase4.prefix_reader import COMPARISON, recover
+
+    models = Path("results/phase41/models")
+    verify(models)
+    img, _ = backward
+    out = tmp_path / "trial"
+    recover(img, out, models, REFERENCE, COMPARISON)
+    arrays = None
+    for method in COMPARISON:
+        sub = out / method / img.stem / "files"
+        with np.load(sub / "actions.npz", allow_pickle=False) as f:
+            g = dict(f)
+        assert np.isfinite(g.pop("values")).all()
+        if arrays is None:
+            arrays = g
+        else:
+            assert arrays.keys() == g.keys()
+            for k, arr in g.items():
+                np.testing.assert_array_equal(arr, arrays[k])
+        r = json.loads((sub / "report.json").read_text())
+        assert r["method"] == method
+        assert (sub / r["outputs"][0]["name"]).read_bytes() == sample()
+
+
+def test_bootstrap_uses_whole_groups():
+    from phase4.prefix_report import compare
+
+    def case(group, correct):
+        return {
+            "group": group,
+            "counts": {
+                "intact": 2,
+                "exact": correct,
+                "rank_joins": 2,
+                "rank_top1": correct,
+                "rank_top5": 2,
+            },
+        }
+
+    study = {
+        "prefix": [case("pets-1", 2), case("pets-1", 0), case("imagenette-2", 1)],
+        "local": [case("pets-1", 0), case("pets-1", 2), case("imagenette-2", 1)],
+    }
+    result = compare(study)["local"]
+    assert result["files"]["ci95"] == [0, 0] and result["top1"]["wins_ties_losses"] == [
+        0,
+        2,
+        0,
+    ]
+    study["local"][0]["counts"]["rank_joins"] = 4
+    with pytest.raises(ValueError, match="denominators"):
+        compare(study)
+
+
+def test_first_choice_route_counts_whole_fragmented_file(backward):
+    from phase4.prefix_report import route_diagnostic
+
+    image, row = backward
+    g = graph(image.read_bytes())
+    intact = {"clusters": row, "damaged": []}
+    y, _ = labels(g, [intact])
+    g["values"] = y.astype(float)
+    targets = [
+        intact,
+        {"clusters": row, "damaged": [1]},
+        {"clusters": [40, 41], "damaged": []},
+    ]
+    assert route_diagnostic(g, targets) == {"fragmented": 1, "every_link_first": 1}
+    g["values"][np.flatnonzero(y == 1)[0]] = -1
+    assert route_diagnostic(g, targets) == {"fragmented": 1}

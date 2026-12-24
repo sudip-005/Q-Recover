@@ -1,5 +1,7 @@
 # Phase 4 | JPEG fragment ranking
 
+**Update.** The [Phase 4.1 comparison](results/phase41/README.md) addresses the generalization gap using a directed graph of compatible JPEG prefixes. Use the [revised instructions](results/phase41/REPRODUCE.md) for the Phase 5 research scorer. The commands below reproduce the first Phase 4 reader.
+
 **The first frozen comparison is complete.** The GNN recovered 509/512 intact targets with zero wrong complete claims on this benchmark. The [results and limitations](results/phase4/README.md) explain the ranking gap on new photos and the uncertainty relative to the simpler neural network.
 
 ## Run the selected reader

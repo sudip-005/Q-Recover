@@ -1,0 +1,39 @@
+{
+  "gnn": {
+    "rank_joins": 7352,
+    "rank_top1": 5666,
+    "rank_top5": 6961,
+    "rank_missing": 655,
+    "rank_continued": 115,
+    "rank_ends": 2884,
+    "rank_premature": 40
+  },
+  "rule": {
+    "rank_joins": 7352,
+    "rank_top1": 6650,
+    "rank_top5": 6876,
+    "rank_premature": 24,
+    "rank_missing": 655,
+    "rank_continued": 653,
+    "rank_ends": 2884,
+    "rank_end_errors": 3
+  },
+  "local": {
+    "rank_joins": 7352,
+    "rank_top1": 5887,
+    "rank_top5": 6689,
+    "rank_premature": 131,
+    "rank_missing": 655,
+    "rank_continued": 332,
+    "rank_ends": 2884
+  },
+  "prefix": {
+    "rank_joins": 7352,
+    "rank_top1": 6909,
+    "rank_top5": 7181,
+    "rank_premature": 217,
+    "rank_missing": 655,
+    "rank_continued": 74,
+    "rank_ends": 2884
+  }
+}

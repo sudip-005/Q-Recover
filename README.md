@@ -2,7 +2,11 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
-**Phase 4 results.** The GNN reader recovered **509/512 intact targets (99.41%)** on 80 fresh photos across nine layouts. It made zero incorrect complete claims. The adaptive Phase 3.5 reader recovered 449 and a simpler neural model recovered 508. All 60 extra recoveries over Phase 3.5 came from fully scattered fragments. Join ranking still weakened on new photos.
+**Phase 4.1 results.** On matched workloads, the revised JPEG fragment ranker reduced the train-to-test gap from **7.00 to 0.53 percentage points**. On all ten layouts it ranked the right link first 91.89% of the time versus 78.50% for the matched MLP. The two recovered 1,763 and 1,762 of 1,779 intact targets respectively. Their difference in file recovery remains inconclusive. The new decoder checks cost about three times the original reader time.
+
+[Generalization report](results/phase41/README.md) · [Run the revised reader](results/phase41/REPRODUCE.md) · [Fresh benchmark](results/phase41/fresh.csv) · [Frozen comparison](results/phase41/PROTOCOL.md)
+
+**Original Phase 4 results.** The GNN reader recovered **509/512 intact targets (99.41%)** on 80 fresh photos across nine layouts. It made zero incorrect complete claims. The adaptive Phase 3.5 reader recovered 449 and a simpler neural model recovered 508. All 60 extra recoveries over Phase 3.5 came from fully scattered fragments. Join ranking still weakened on new photos.
 
 [Results and overfitting checks](results/phase4/README.md) · [Run the GNN reader](PHASE4.md#run-the-selected-reader) · [Frozen checkpoints](results/phase4/models/) · [Workload results](results/phase4/fresh.csv)
 
@@ -61,8 +65,8 @@ The reader opens the image read-only, looks up the file in the NTFS Master File 
 | 2 | Build a 300-photo pilot with block maps and controlled deletions | Passed |
 | 3 | Implement carving and compare with PhotoRec | Passed |
 | 3.5 | Test boundaries, damage, shuffled joins and independent photos | Follow-up complete |
-| 4 | [Train and evaluate a graph neural network for fragment joins](PHASE4.md) | Frozen comparison complete |
-| 5 | Compare quantum-inspired search with classical solvers using the frozen scorer | Next |
+| 4 | [Train and evaluate a graph neural network for fragment joins](PHASE4.md) | [Generalization follow-up complete](results/phase41/README.md) |
+| 5 | Compare quantum-inspired search with classical solvers using the frozen prefix scorer | Next |
 | 6 | Calibrate confidence and integrate recovery | Planned |
 | 7 | Evaluate on held-out disk images | Planned |
 | 8 | Publish methods, limitations and reproducible results | Planned |
