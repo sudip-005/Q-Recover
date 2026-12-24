@@ -8,20 +8,23 @@
     "in_pool": 3780,
     "surviving_bytes": 98930741,
     "shortlist_recall": 1.0,
+    "retry_pool_hits": 3780,
+    "retry_pool_recall": 1.0,
+    "headers_retried": 228,
     "baseline": {
-      "exact": 1225,
-      "claims": 1230,
-      "wrong": 5,
-      "partial": 240,
-      "verified_prefix_bytes": 3796992,
-      "coverage": 1230,
+      "exact": 1257,
+      "claims": 1257,
+      "wrong": 0,
+      "partial": 213,
+      "verified_prefix_bytes": 3485696,
+      "coverage": 1257,
       "rejected": 0,
-      "exact_rate": 0.972222,
-      "all_target_rate": 0.833333,
-      "false_complete_rate": 0.004065,
-      "seconds": 126.628,
-      "seconds_per_gib": 82.695961,
-      "exact_per_minute": 580.439475
+      "exact_rate": 0.997619,
+      "all_target_rate": 0.855102,
+      "false_complete_rate": 0.0,
+      "seconds": 186.408,
+      "seconds_per_gib": 121.736028,
+      "exact_per_minute": 404.595733
     },
     "photorec": {
       "exact": 209,
@@ -34,9 +37,9 @@
       "exact_rate": 0.165873,
       "all_target_rate": 0.142177,
       "false_complete_rate": 0.0,
-      "seconds": 6.142,
-      "seconds_per_gib": 4.01089,
-      "exact_per_minute": 2041.78828
+      "seconds": 7.184,
+      "seconds_per_gib": 4.691371,
+      "exact_per_minute": 1745.627653
     }
   },
   "two": {
@@ -48,6 +51,9 @@
     "in_pool": 210,
     "surviving_bytes": 14685923,
     "shortlist_recall": 1.0,
+    "retry_pool_hits": 210,
+    "retry_pool_recall": 1.0,
+    "headers_retried": 0,
     "baseline": {
       "exact": 210,
       "claims": 210,
@@ -59,9 +65,9 @@
       "exact_rate": 1.0,
       "all_target_rate": 1.0,
       "false_complete_rate": 0.0,
-      "seconds": 4.174,
-      "seconds_per_gib": 19.083377,
-      "exact_per_minute": 3018.333731
+      "seconds": 4.927,
+      "seconds_per_gib": 22.521577,
+      "exact_per_minute": 2557.547368
     },
     "photorec": {
       "exact": 0,
@@ -74,8 +80,8 @@
       "exact_rate": 0.0,
       "all_target_rate": 0.0,
       "false_complete_rate": null,
-      "seconds": 1.154,
-      "seconds_per_gib": 5.275233,
+      "seconds": 1.313,
+      "seconds_per_gib": 6.001859,
       "exact_per_minute": 0.0
     }
   },
@@ -88,20 +94,23 @@
     "in_pool": 630,
     "surviving_bytes": 14685923,
     "shortlist_recall": 1.0,
+    "retry_pool_hits": 630,
+    "retry_pool_recall": 1.0,
+    "headers_retried": 0,
     "baseline": {
-      "exact": 209,
-      "claims": 209,
+      "exact": 210,
+      "claims": 210,
       "wrong": 0,
-      "partial": 1,
-      "verified_prefix_bytes": 8192,
-      "coverage": 209,
+      "partial": 0,
+      "verified_prefix_bytes": 0,
+      "coverage": 210,
       "rejected": 0,
-      "exact_rate": 0.995238,
-      "all_target_rate": 0.995238,
+      "exact_rate": 1.0,
+      "all_target_rate": 1.0,
       "false_complete_rate": 0.0,
-      "seconds": 15.575,
-      "seconds_per_gib": 71.200765,
-      "exact_per_minute": 805.127791
+      "seconds": 17.641,
+      "seconds_per_gib": 80.644861,
+      "exact_per_minute": 714.242659
     },
     "photorec": {
       "exact": 0,
@@ -114,8 +123,8 @@
       "exact_rate": 0.0,
       "all_target_rate": 0.0,
       "false_complete_rate": null,
-      "seconds": 1.069,
-      "seconds_per_gib": 4.886744,
+      "seconds": 1.001,
+      "seconds_per_gib": 4.576585,
       "exact_per_minute": 0.0
     }
   },
@@ -128,20 +137,23 @@
     "in_pool": 1470,
     "surviving_bytes": 14685923,
     "shortlist_recall": 1.0,
+    "retry_pool_hits": 1470,
+    "retry_pool_recall": 1.0,
+    "headers_retried": 0,
     "baseline": {
-      "exact": 206,
-      "claims": 206,
+      "exact": 210,
+      "claims": 210,
       "wrong": 0,
-      "partial": 4,
-      "verified_prefix_bytes": 16384,
-      "coverage": 206,
+      "partial": 0,
+      "verified_prefix_bytes": 0,
+      "coverage": 210,
       "rejected": 0,
-      "exact_rate": 0.980952,
-      "all_target_rate": 0.980952,
+      "exact_rate": 1.0,
+      "all_target_rate": 1.0,
       "false_complete_rate": 0.0,
-      "seconds": 32.941,
-      "seconds_per_gib": 150.587498,
-      "exact_per_minute": 375.216124
+      "seconds": 38.791,
+      "seconds_per_gib": 177.330626,
+      "exact_per_minute": 324.81699
     },
     "photorec": {
       "exact": 0,
@@ -154,8 +166,8 @@
       "exact_rate": 0.0,
       "all_target_rate": 0.0,
       "false_complete_rate": null,
-      "seconds": 0.906,
-      "seconds_per_gib": 4.141361,
+      "seconds": 0.973,
+      "seconds_per_gib": 4.44692,
       "exact_per_minute": 0.0
     }
   },
@@ -168,20 +180,23 @@
     "in_pool": 630,
     "surviving_bytes": 14685923,
     "shortlist_recall": 1.0,
+    "retry_pool_hits": 630,
+    "retry_pool_recall": 1.0,
+    "headers_retried": 7,
     "baseline": {
-      "exact": 191,
-      "claims": 194,
-      "wrong": 3,
-      "partial": 16,
-      "verified_prefix_bytes": 212992,
-      "coverage": 194,
+      "exact": 210,
+      "claims": 210,
+      "wrong": 0,
+      "partial": 0,
+      "verified_prefix_bytes": 0,
+      "coverage": 210,
       "rejected": 0,
-      "exact_rate": 0.909524,
-      "all_target_rate": 0.909524,
-      "false_complete_rate": 0.015464,
-      "seconds": 15.753,
-      "seconds_per_gib": 72.013481,
-      "exact_per_minute": 727.482836
+      "exact_rate": 1.0,
+      "all_target_rate": 1.0,
+      "false_complete_rate": 0.0,
+      "seconds": 16.92,
+      "seconds_per_gib": 77.349032,
+      "exact_per_minute": 744.676414
     },
     "photorec": {
       "exact": 0,
@@ -194,8 +209,8 @@
       "exact_rate": 0.0,
       "all_target_rate": 0.0,
       "false_complete_rate": null,
-      "seconds": 0.874,
-      "seconds_per_gib": 3.994375,
+      "seconds": 0.958,
+      "seconds_per_gib": 4.380663,
       "exact_per_minute": 0.0
     }
   },
@@ -208,20 +223,23 @@
     "in_pool": 630,
     "surviving_bytes": 14685923,
     "shortlist_recall": 1.0,
+    "retry_pool_hits": 630,
+    "retry_pool_recall": 1.0,
+    "headers_retried": 11,
     "baseline": {
-      "exact": 199,
-      "claims": 199,
+      "exact": 207,
+      "claims": 207,
       "wrong": 0,
-      "partial": 11,
-      "verified_prefix_bytes": 131072,
-      "coverage": 199,
+      "partial": 3,
+      "verified_prefix_bytes": 32768,
+      "coverage": 207,
       "rejected": 0,
-      "exact_rate": 0.947619,
-      "all_target_rate": 0.947619,
+      "exact_rate": 0.985714,
+      "all_target_rate": 0.985714,
       "false_complete_rate": 0.0,
-      "seconds": 12.4,
-      "seconds_per_gib": 56.686074,
-      "exact_per_minute": 962.897118
+      "seconds": 13.804,
+      "seconds_per_gib": 63.102721,
+      "exact_per_minute": 899.757447
     },
     "photorec": {
       "exact": 0,
@@ -234,8 +252,8 @@
       "exact_rate": 0.0,
       "all_target_rate": 0.0,
       "false_complete_rate": null,
-      "seconds": 0.514,
-      "seconds_per_gib": 2.348834,
+      "seconds": 0.579,
+      "seconds_per_gib": 2.648725,
       "exact_per_minute": 0.0
     }
   },
@@ -248,19 +266,22 @@
     "in_pool": 210,
     "surviving_bytes": 10815203,
     "shortlist_recall": 1.0,
+    "retry_pool_hits": 210,
+    "retry_pool_recall": 1.0,
+    "headers_retried": 210,
     "baseline": {
       "exact": 0,
-      "claims": 2,
-      "wrong": 2,
-      "partial": 208,
-      "verified_prefix_bytes": 3428352,
-      "coverage": 2,
+      "claims": 0,
+      "wrong": 0,
+      "partial": 210,
+      "verified_prefix_bytes": 3452928,
+      "coverage": 0,
       "rejected": 0,
       "exact_rate": null,
       "all_target_rate": 0.0,
-      "false_complete_rate": 1.0,
-      "seconds": 42.576,
-      "seconds_per_gib": 194.630968,
+      "false_complete_rate": null,
+      "seconds": 90.653,
+      "seconds_per_gib": 414.415471,
       "exact_per_minute": 0.0
     },
     "photorec": {
@@ -274,8 +295,8 @@
       "exact_rate": null,
       "all_target_rate": 0.0,
       "false_complete_rate": null,
-      "seconds": 1.01,
-      "seconds_per_gib": 4.615041,
+      "seconds": 1.511,
+      "seconds_per_gib": 6.909459,
       "exact_per_minute": 0.0
     }
   },
@@ -288,6 +309,9 @@
     "in_pool": 0,
     "surviving_bytes": 14685923,
     "shortlist_recall": null,
+    "retry_pool_hits": 0,
+    "retry_pool_recall": null,
+    "headers_retried": 0,
     "baseline": {
       "exact": 210,
       "claims": 210,
@@ -299,9 +323,9 @@
       "exact_rate": 1.0,
       "all_target_rate": 1.0,
       "false_complete_rate": 0.0,
-      "seconds": 3.209,
-      "seconds_per_gib": 14.669563,
-      "exact_per_minute": 3926.49727
+      "seconds": 3.672,
+      "seconds_per_gib": 16.787909,
+      "exact_per_minute": 3431.040768
     },
     "photorec": {
       "exact": 209,
@@ -314,9 +338,9 @@
       "exact_rate": 0.995238,
       "all_target_rate": 0.995238,
       "false_complete_rate": 0.0,
-      "seconds": 0.616,
-      "seconds_per_gib": 2.81464,
-      "exact_per_minute": 20366.9812
+      "seconds": 0.848,
+      "seconds_per_gib": 3.87539,
+      "exact_per_minute": 14792.243105
     }
   }
 }

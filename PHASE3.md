@@ -1,40 +1,47 @@
 # Phase 3 | Recovering deleted JPEGs
 
-**258 of 270 fully surviving validation targets were recovered byte for byte.** PhotoRec 7.2 recovered 45 of the same 270. Both tools recovered all 45 ordinary deletions. The difference came from controlled fragment layouts.
+The revised reader recovered **270 of 270 fully surviving validation targets** byte for byte, up from 258. It returned the 45 deliberately incomplete files as partial prefixes. All 270 complete claims matched their originals on this pilot. Zero observed errors on a reused validation set does not establish a general error bound.
 
-Five Q-Recover exports marked complete were wrong. That is **5 of 263 claims (1.90%)**, above the provisional 1% validation goal. Three errors occurred in reordered photos. Users should verify complete candidates independently.
+## Before and after
 
-## Validation results
+The comparison uses the [first Phase 3 implementation](https://github.com/sudip-005/Q-Recover/commit/1bcd1595e5091222faa4367015ef0bee49144017) as the reference. The 21 validation volumes contain three groups of 15 distinct photos. Each photo appears in seven scenarios. A target is one photo in one scenario. Results across scenarios are correlated.
 
-The 21 validation volumes come from three groups of 15 photos. Each group appears in seven scenarios. A target is one original in one scenario. The 315 targets represent 45 distinct photographs, so these trials are correlated.
+| Validation layout | Targets | Previous exact | Revised exact | Revised partial | PhotoRec 7.2 exact |
+|---|---:|---:|---:|---:|---:|
+| Ordinary NTFS deletion | 45 | 45 | 45 | 0 | 45 |
+| Two pieces | 45 | 45 | 45 | 0 | 0 |
+| Four pieces | 45 | 43 | 45 | 0 | 0 |
+| Eight pieces | 45 | 43 | 45 | 0 | 0 |
+| Reordered | 45 | 39 | 45 | 0 | 0 |
+| Interleaved | 45 | 43 | 45 | 0 | 0 |
+| Missing middle | 45 | 0 | 0 | 45 | 0 |
+| Total | 315 | 258 | 270 | 45 | 45 |
 
-| Layout | Targets | Exact Q-Recover | Wrong complete | Partial | Exact PhotoRec | True joins shortlisted |
-|---|---:|---:|---:|---:|---:|---:|
-| Ordinary deletion | 45 | 45 | 0 | 0 | 45 | No joins |
-| Two pieces | 45 | 45 | 0 | 0 | 0 | 45 / 45 |
-| Four pieces | 45 | 43 | 1 | 1 | 0 | 135 / 135 |
-| Eight pieces | 45 | 43 | 1 | 1 | 0 | 315 / 315 |
-| Reordered | 45 | 39 | 3 | 3 | 0 | 135 / 135 |
-| Interleaved | 45 | 43 | 0 | 2 | 0 | 135 / 135 |
-| Missing middle | 45 | 0 | 0 | 45 | 0 | 45 / 45 |
-| Total | 315 | 258 | 5 | 52 | 45 | 810 / 810 |
+- Exact recovery over fully surviving targets rose from 95.56% to 100%. Counting incomplete targets too, the rate rose from 81.90% to 85.71%.
+- Five of 263 earlier complete claims were wrong. The revision corrected those five and recovered seven previously partial targets. The 45 incomplete exports preserved 733,184 verified prefix bytes out of 2,323,395 surviving bytes. Disconnected suffixes remain unplaced.
+- The initial shortlist contained all 810 eligible validation joins. This pilot has clean gaps, limited camera diversity and predictable fragmentation patterns. The original 45 validation photographs were reused during development. The 45 test photographs remain reserved for Phase 7.
 
-- Fragmented targets with all bytes present yielded 213 exact results out of 225. All 810 eligible joins were in the frozen candidate lists. The remaining failures occurred during path selection or acceptance.
-- Across all 315 targets, including deliberate erasures, Q-Recover was exact on 81.90% and PhotoRec on 14.29%. PhotoRec made 45 complete claims and all were correct.
-- For missing-middle targets, Q-Recover exported 733,184 verified prefix bytes out of 2,323,395 surviving bytes (31.56%). It did not place the disconnected suffixes. No missing bytes were filled in.
+## Additional stress test
 
-## Development and validation
+After the first improvement, a harder layout exposed a shortlist limit. Each of 45 existing training photos was split into four variable-length runs. The order of the 15 photos in each volume was shuffled independently for each round of fragments. Both versions processed exactly the same three images. These are new layouts of known photographs.
 
-| Split | Volumes | Surviving targets | Q-Recover exact | False complete | PhotoRec exact | Shortlist recall |
-|---|---:|---:|---:|---:|---:|---:|
-| Training | 98 | 1,260 | 1,225 | 5 / 1,230 | 209 | 3,780 / 3,780 |
-| Validation | 21 | 270 | 258 | 5 / 263 | 45 | 810 / 810 |
+| Measure | Previous | Revised |
+|---|---:|---:|
+| True joins available in initial lists | 99 / 135 | 99 / 135 |
+| True joins available in wider lists | No second pass | 135 / 135 |
+| Exact reconstructions | 10 / 45 | 41 / 45 |
+| Partial files | 35 | 4 |
+| Wrong complete claims | 0 | 0 |
 
-[Training results](results/train.json) · [Validation results](results/validation.json) · [Scoring protocol](PROTOCOL.md)
+The wider lists are computed before ranking. Their recall measures availability across all true joins. Actual retries depend on first-pass outcomes. The reader retried 35 headers, recovering 31 additional files. Four paths still failed. PhotoRec produced no exact files in this stress test.
 
-Two of the five training errors involved missing data. Despite the clean validation result for that scenario, the baseline can mistake incomplete photos for complete ones.
+## Development results
 
-Seed 42, Linux x86-64, Python 3.12.16, system libjpeg-turbo 2.1.5, Pillow 13.0.0 and dissect.ntfs 3.16. The 31 offline tests cover both older phases, JPEG suspension and malformed inputs, allocation boundaries, ties, provenance, missing data and a miniature two-engine run. The comparison excludes the test split.
+On the 98 training volumes the revised reader matched 1,257 of 1,260 fully surviving targets, compared with 1,225 previously. There were 0 wrong complete claims out of 1,257, compared with 5 out of 1,230 previously. The missing-fragment cases had 0 wrong complete claims. All 3,780 true joins were present in the initial lists.
+
+[Previous runs](results/previous/) · [Training](results/train.json) · [Validation](results/validation.json) · [Stress test](results/stress.json) · [Scoring protocol](PROTOCOL.md)
+
+Seed 42, Linux x86-64, Python 3.12.16, system libjpeg-turbo 2.1.5, Pillow 13.0.0 and dissect.ntfs 3.16. The 38 offline tests cover both earlier phases, exact-length decoding, borders, alternate orders, long jumps, ambiguous endings, provenance and a two-engine run.
 
 ## Run the baseline
 
@@ -68,6 +75,14 @@ python -m benchmark.compare ../pilot artifacts/validation --split validation
 python -m benchmark.score ../pilot artifacts/validation --split validation > artifacts/validation.json
 ```
 
+For the stress comparison, use the same pilot. The generator uses the first three training groups and seeds 2026 through 2028. Use a new output path for each command that creates a directory.
+
+```bash
+python -m benchmark.stress ../pilot ../stress
+python -m benchmark.compare ../stress artifacts/stress
+python -m benchmark.score ../stress artifacts/stress > artifacts/stress.json
+```
+
 The comparison CLI only accepts train and validation. It launches each engine in a separate Bubblewrap process with a single read-only image, a fresh output area and runtime dependencies. Neither reader receives the answer manifest, original files or the scenario name. PhotoRec scans unallocated space with JPEG enabled using [scripted mode](https://www.cgsecurity.org/testdisk_doc/scripted_run.html). Its arguments are recorded in [compare.py](benchmark/compare.py).
 
 After both readers finish, the evaluator checks each source hash and the originals. It converts PhotoRec's DFXML byte runs to exact output lengths in `photorec.json`. It reconstructs each exported byte sequence from its reported extents before scoring. A full claim must equal the original at that header byte for byte and have all source bytes present. Every other full claim counts as wrong. Rates with no denominator are null.
@@ -78,7 +93,9 @@ After both readers finish, the evaluator checks each source hash and the origina
 2. Before scoring, record up to 16 forward and eight backward non-header runs for each source run. The shortlist excludes the run itself. Measure how many true adjacent run pairs appear in that list, even when an earlier search decision would prevent reaching the pair. Skip pairs touching erased data. Count surviving pairs after a gap.
 3. The libjpeg helper suspends on an unfinished prefix and rejects decoder warnings. It decodes at one-eighth scale and measures the largest adjacent-row change in mean component values. A full candidate must reach a real end marker, pass the Phase 1 marker checks and decode in Pillow.
 4. Score proximity as the negative natural log of one plus the physical gap in clusters, with a 0.75 penalty for moving backwards. Sum proximity and subtract the increase in peak row change over the original prefix divided by six. Keep four paths, reserving one for the best proximity score.
-5. Stop at the first depth with complete candidates. Abstain if the two leading scores differ by less than two. Never reuse a run in a path or across exports. Limit the search to eight runs and 4 MiB of joined data. Fall back to the header run when no ending qualifies.
+5. Recheck the decoder on the exact export, without extra disk bytes. For each complete path, also try swapping one neighboring pair of interior runs. Retain only joins from the active pool. Check the JPEG parser and decoder again for every new order.
+6. At each eight-row boundary in a complete fragmented candidate, measure mean absolute RGB change minus local texture two rows above and below. Subtract the largest excess and half the second largest from the proximity sum. Reject if the second exceeds 40. A single strong edge may be an authentic border. A gap below two points between the best two paths triggers abstention.
+7. Reserve the runs of successful reconstructions. Try unresolved headers once more with up to 32 forward and eight backward candidates when the list or occupied set changed. Record both pools and the retried header offsets. Never reuse runs in a path or across exports. Limit each search to eight runs and 4 MiB of joined data. If no ending qualifies, export only the header run.
 
 Proximity alone favored some reordered sequences that decoded but contained the wrong bytes. The row-change penalty and ambiguity rule were developed on training data. Both are heuristics. Strong scene transitions, a missing end marker, embedded unrelated data, a nonzero overwrite, a long jump or a header inside a cluster can defeat the baseline. A valid decode cannot prove authenticity.
 
@@ -86,4 +103,4 @@ Proximity alone favored some reordered sequences that decoded but contained the 
 
 Only the ordinary workload used real NTFS write and deletion calls. Controlled layouts have clean gaps and compact runs. The source consists of flower photographs with one selected photo per photographer account. No same-camera burst evaluation has been performed. Do not extrapolate these rates to real drives. The reserved test split is for the locked evaluation in Phase 7.
 
-Elapsed times include process startup, isolation and file writes. Runs shared a development host, so times are descriptive. They do not establish a speed advantage. Phase 4 should use the same saved candidate pools to separate ranking improvements from differences in candidate generation.
+The extra decoder checks and second search increase work. The stress scan took about 13.0 seconds versus 9.8 seconds previously. The validation run summed 42.9 seconds of reader time versus 28.0 seconds previously. Timings include process startup, isolation and writes on a shared host. The revised pilot runs used parallel image processing (four workers for training and three for validation). The totals sum per-image times, so they are descriptive and cannot establish a speed ratio. Use `--jobs 1` for a serial comparison. Phase 4 should report both initial and wider candidate recall independently.

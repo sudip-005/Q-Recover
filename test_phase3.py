@@ -113,3 +113,125 @@ def test_full_comparison(tmp_path):
         stream.write(b"bad")
     with pytest.raises(ValueError, match="Mismatched"):
         evaluate(root, dest, "train")
+
+
+def test_recheck_trimmed_bytes(monkeypatch):
+    from baseline import carve as module
+
+    data = sample()
+    seen = []
+
+    def requires_slack(raw, size, seam):
+        seen.append(size)
+        return len(data) if size > len(data) else -1
+
+    monkeypatch.setattr(module, "_probe", requires_slack)
+    assert continuity(data + b"slack")[0] == -1
+    assert seen == [len(data) + 5, len(data)]
+
+
+@pytest.mark.parametrize("stripes,expected", [(1, 1), (2, 0)])
+def test_border_vs_repeated_breaks(stripes, expected):
+    from io import BytesIO
+
+    from baseline.carve import finalists
+
+    image = Image.new("RGB", (40, 40), "black")
+    image.paste("white", (0, 8, 40, 40 if stripes == 1 else 24))
+    buf = BytesIO()
+    image.save(buf, "JPEG", quality=96)
+    data = buf.getvalue()
+    runs = {0: data[:512], 1024: data[512:]}
+    assert continuity(data)[0] == len(data)
+    choices = list(finalists({(0, 1024): len(data)}, runs, shortlist(runs), 512))
+    assert len(choices) == expected
+
+
+def test_adjacent_swaps_respect_pool(monkeypatch):
+    from baseline import carve as module
+
+    runs = {i: bytes([i]) for i in range(4)}
+    pool = {0: [1, 2], 1: [2, 3], 2: [1, 3], 3: []}
+    monkeypatch.setattr(module, "continuity", lambda data: (len(data), 0))
+    monkeypatch.setattr(
+        module, "edge_costs", lambda data: (0, 0) if data[1] == 2 else (30, 15)
+    )
+    original = {(0, 1, 2, 3): 4}
+    candidates = list(module.finalists(original, runs, pool, 1))
+    assert len(candidates) == 2
+    assert max(candidates)[1] == (0, 2, 1, 3)
+    pool[2].remove(1)
+    assert [r[1] for r in module.finalists(original, runs, pool, 1)] == [(0, 1, 2, 3)]
+
+
+def test_second_pass_recovers_after_conflict(tmp_path, monkeypatch):
+    from baseline import carve as module
+
+    image = tmp_path / "fixture.img"
+    format_volume(image)
+    data = sample()
+    runs = {0: data[:BLOCK], 4 * BLOCK: data, 8 * BLOCK: data[BLOCK:]}
+    monkeypatch.setattr(module, "segments", lambda *args: runs.items())
+
+    def mocked_search(head, runs, pool, block, used):
+        if head == 4 * BLOCK:
+            return (head,), len(data)
+        if 4 * BLOCK not in used:
+            return (head,), 0
+        return (head, 8 * BLOCK), len(data)
+
+    monkeypatch.setattr(module, "search", mocked_search)
+    out = tmp_path / "files"
+    result = carve(image, out)
+    assert [item["status"] for item in result["outputs"]] == ["complete", "complete"]
+    assert (out / result["outputs"][0]["name"]).read_bytes() == data
+
+
+def test_long_jump_retry(tmp_path):
+    from benchmark.volume import allocated, bitmap
+
+    image = tmp_path / "long.img"
+    format_volume(image)
+    raw = bytearray(image.read_bytes())
+    bits = bitmap(image)
+    start = (
+        next(
+            i
+            for i in range(1, len(raw) // BLOCK - 42)
+            if all(not allocated(bits, n) for n in range(i - 1, i + 41))
+        )
+        * BLOCK
+    )
+    original = sample()
+    raw[start : start + BLOCK] = original[:BLOCK]
+    # Sixteen unallocated but unusable runs precede the real continuation.
+    for i in range(1, 17):
+        p = start + i * 2 * BLOCK
+        raw[p : p + BLOCK] = b"\xff\xd9" + bytes(BLOCK - 2)
+    end = start + 34 * BLOCK
+    raw[end : end + len(original) - BLOCK] = original[BLOCK:]
+    image.write_bytes(raw)
+    output = tmp_path / "out"
+    report = carve(image, output)
+    assert end not in report["pool"][start]
+    assert end in report["retry_pool"][start]
+    assert report["retried"] == [start]
+    assert len(report["outputs"]) == 1
+    assert (output / report["outputs"][0]["name"]).read_bytes() == original
+    assert image.read_bytes() == raw
+
+
+def test_stress_layout():
+    from benchmark.layouts import layout, verify_map
+    from benchmark.volume import SIZE
+
+    bits = bytes(SIZE // BLOCK // 8)
+    lengths = [BLOCK * 19] * 15
+    rows = layout("shuffled", lengths, bits, 2026)
+    verify_map(rows, lengths, bits)
+    assert rows == layout("shuffled", lengths, bits, 2026)
+    assert rows != layout("shuffled", lengths, bits, 2027)
+    assert (
+        len({next(i for i, n in enumerate(row) if n != row[0] + i) for row in rows}) > 1
+    )
+    assert all(len(list(joins(row, []))) == 3 for row in rows)

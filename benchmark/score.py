@@ -104,6 +104,9 @@ def summarize(c):
     }
     d["surviving_bytes"] = c["surviving_bytes"]
     d["shortlist_recall"] = ratio(c["in_pool"], c["joins"])
+    d["retry_pool_hits"] = c["retry_pool_hits"]
+    d["retry_pool_recall"] = ratio(c["retry_pool_hits"], c["joins"])
+    d["headers_retried"] = c["headers_retried"]
     for engine in ("baseline", "photorec"):
         e = {
             key: c[engine + "_" + key]
@@ -175,10 +178,15 @@ def evaluate(root, out, split):
                 eligible=0 if incomplete else len(targets),
             )
             c["headers"] = len(set(targets) & {r["header"] for r in report["outputs"]})
+            # Count both precomputed pools over the same true pairs, regardless
+            # of which paths actually needed or reached the retry.
+            retry_pool = report.get("retry_pool", report["pool"])
+            c["headers_retried"] = len(report.get("retried", []))
             for row, missing in zip(entry["clusters"], entry["missing"], strict=True):
                 for a, b in joins(row, missing):
                     c["joins"] += 1
                     c["in_pool"] += b in report["pool"].get(str(a), [])
+                    c["retry_pool_hits"] += b in retry_pool.get(str(a), [])
             times = json.loads((dest / "timings.json").read_text())
             pr_records = list(photorec(pr))
             (dest / "photorec.json").write_text(json.dumps(pr_records) + "\n")

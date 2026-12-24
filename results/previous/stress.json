@@ -1,0 +1,82 @@
+{
+  "all": {
+    "images": 3,
+    "targets": 45,
+    "eligible": 45,
+    "headers": 45,
+    "joins": 135,
+    "in_pool": 99,
+    "surviving_bytes": 3051199,
+    "shortlist_recall": 0.733333,
+    "baseline": {
+      "exact": 10,
+      "claims": 10,
+      "wrong": 0,
+      "partial": 35,
+      "verified_prefix_bytes": 786432,
+      "coverage": 10,
+      "rejected": 0,
+      "exact_rate": 0.222222,
+      "all_target_rate": 0.222222,
+      "false_complete_rate": 0.0,
+      "seconds": 9.83,
+      "seconds_per_gib": 209.710608,
+      "exact_per_minute": 61.036493
+    },
+    "photorec": {
+      "exact": 0,
+      "claims": 0,
+      "wrong": 0,
+      "partial": 0,
+      "verified_prefix_bytes": 0,
+      "coverage": 0,
+      "rejected": 0,
+      "exact_rate": 0.0,
+      "all_target_rate": 0.0,
+      "false_complete_rate": null,
+      "seconds": 0.133,
+      "seconds_per_gib": 2.830693,
+      "exact_per_minute": 0.0
+    }
+  },
+  "shuffled": {
+    "images": 3,
+    "targets": 45,
+    "eligible": 45,
+    "headers": 45,
+    "joins": 135,
+    "in_pool": 99,
+    "surviving_bytes": 3051199,
+    "shortlist_recall": 0.733333,
+    "baseline": {
+      "exact": 10,
+      "claims": 10,
+      "wrong": 0,
+      "partial": 35,
+      "verified_prefix_bytes": 786432,
+      "coverage": 10,
+      "rejected": 0,
+      "exact_rate": 0.222222,
+      "all_target_rate": 0.222222,
+      "false_complete_rate": 0.0,
+      "seconds": 9.83,
+      "seconds_per_gib": 209.710608,
+      "exact_per_minute": 61.036493
+    },
+    "photorec": {
+      "exact": 0,
+      "claims": 0,
+      "wrong": 0,
+      "partial": 0,
+      "verified_prefix_bytes": 0,
+      "coverage": 0,
+      "rejected": 0,
+      "exact_rate": 0.0,
+      "all_target_rate": 0.0,
+      "false_complete_rate": null,
+      "seconds": 0.133,
+      "seconds_per_gib": 2.830693,
+      "exact_per_minute": 0.0
+    }
+  }
+}

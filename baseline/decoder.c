@@ -84,3 +84,34 @@ long inspect_prefix(const unsigned char *data, unsigned long size, double *seam)
     jpeg_destroy_decompress(&info);
     return result;
 }
+
+/* JPEG block boundaries are eight rows apart. A swap can leave the entropy
+ * stream valid but introduce a horizontal break. Subtract the local texture
+ * level, estimated from row pairs two pixels above and below the boundary. */
+static double row_change(const unsigned char *row, size_t stride) {
+    double total = 0;
+    for (size_t x = 0; x < stride; ++x) {
+        int change = (int)row[x] - row[stride + x];
+        total += change < 0 ? -change : change;
+    }
+    return total / stride;
+}
+
+void block_edges(const unsigned char *rgb, size_t width, size_t height,
+                 double *edges) {
+    const size_t stride = 3 * width;
+    edges[0] = edges[1] = 0;
+    for (size_t y = 8; y + 2 < height; y += 8) {
+        const unsigned char *row = rgb + (y - 1) * stride;
+        double edge = row_change(row, stride)
+            - (row_change(row - 2 * stride, stride)
+               + row_change(row + 2 * stride, stride)) * 0.5;
+        if (edge > edges[0]) {
+            edges[1] = edges[0];
+            edges[0] = edge;
+        } else if (edge > edges[1]) {
+            edges[1] = edge;
+        }
+    }
+
+}

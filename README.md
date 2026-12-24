@@ -2,9 +2,9 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
-**Phase 3 baseline.** Q-Recover reconstructed 258 of 270 fully surviving targets in controlled validation. Five proposed complete files contained incorrect bytes. All 45 missing-fragment cases produced partial outputs. The 45 validation photos each appear in seven scenarios.
+**Phase 3 improved.** Q-Recover matched all 270 fully surviving validation targets byte for byte and returned 45 incomplete targets as partial files. These scenarios reuse 45 photos. On a separate stress layout with uneven, shuffled fragments, exact recovery rose from 10 to 41 of 45. Four remained partial.
 
-[Phase 3 report and setup](PHASE3.md) · [Validation metrics](results/validation.json) · [Training metrics](results/train.json)
+[Phase 3 report and setup](PHASE3.md) · [Validation metrics](results/validation.json) · [Training metrics](results/train.json) · [Stress metrics](results/stress.json)
 
 ## Carve deleted photos
 

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .blind import sandbox
@@ -76,19 +77,24 @@ def launch(image, dest, keys, engine):
     return time.monotonic() - start
 
 
-def run(root, out, split):
+def run(root, out, split, jobs=1):
     inputs = sorted((root / "inputs" / split).glob("*.img"))
     if not inputs:
         raise ValueError("No input volumes")
     out.mkdir(parents=True, exist_ok=False)
-    for image in inputs:
+
+    def process(image):
         dest = out / image.stem
         dest.mkdir()
         times = {}
         for engine in ("baseline", "photorec"):
             times[engine] = launch(image, dest, root / "private", engine)
         (dest / "timings.json").write_text(json.dumps(times))
-        print(image.name, times, flush=True)
+        return image.name, times
+
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        for name, times in pool.map(process, inputs):
+            print(name, times, flush=True)
 
 
 if __name__ == "__main__":
@@ -96,5 +102,6 @@ if __name__ == "__main__":
     parser.add_argument("pilot", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--split", choices=("train", "validation"), default="train")
+    parser.add_argument("--jobs", type=int, choices=range(1, 9), default=1)
     args = parser.parse_args()
-    run(args.pilot.resolve(), args.output.resolve(), args.split)
+    run(args.pilot.resolve(), args.output.resolve(), args.split, args.jobs)
