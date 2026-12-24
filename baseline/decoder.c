@@ -32,6 +32,59 @@ static void skip(j_decompress_ptr info, long count) {
     info->src->bytes_in_buffer -= count;
 }
 
+/* Orthonormal inverse DCT basis, C(x,0) = 1/sqrt(8), otherwise
+ * C(x,k) = cos(pi * (2*x+1) * k/16) / 2. */
+static const double basis[8][8] = {
+    {0.3535533906, 0.4903926402, 0.4619397663, 0.4157348062, 0.3535533906, 0.2777851165, 0.1913417162, 0.0975451610},
+    {0.3535533906, 0.4157348062, 0.1913417162, -0.0975451610, -0.3535533906, -0.4903926402, -0.4619397663, -0.2777851165},
+    {0.3535533906, 0.2777851165, -0.1913417162, -0.4903926402, -0.3535533906, 0.0975451610, 0.4619397663, 0.4157348062},
+    {0.3535533906, 0.0975451610, -0.4619397663, -0.2777851165, 0.3535533906, 0.4157348062, -0.1913417162, -0.4903926402},
+    {0.3535533906, -0.0975451610, -0.4619397663, 0.2777851165, 0.3535533906, -0.4157348062, -0.1913417162, 0.4903926402},
+    {0.3535533906, -0.2777851165, -0.1913417162, 0.4903926402, -0.3535533906, -0.0975451610, 0.4619397663, -0.4157348062},
+    {0.3535533906, -0.4157348062, 0.1913417162, 0.0975451610, -0.3535533906, 0.4903926402, -0.4619397663, 0.2777851165},
+    {0.3535533906, -0.4903926402, 0.4619397663, -0.4157348062, 0.3535533906, -0.2777851165, 0.1913417162, -0.0975451610}
+};
+
+/* Estimate each sample before clipping to [0,255]. A splice can pass
+ * the entropy decoder but yield extreme AC amplitudes. Use six times
+ * the RMS quantization noise as a heuristic, allowing for DCT rounding.
+ * Apply only to completed candidates to keep prefix search inexpensive. */
+static int plausible_samples(j_decompress_ptr info, jvirt_barray_ptr *arrays) {
+    for (int i = 0; i < info->num_components; ++i) {
+        const jpeg_component_info *comp = &info->comp_info[i];
+        const UINT16 *q = comp->quant_table->quantval;
+        double energy = 0;
+        for (int k = 0; k < 64; ++k) energy += (double)q[k] * q[k];
+        /* Uniform rounding has variance q^2/12. Orthogonality preserves
+         * total variance. Compare squared excursions to avoid a sqrt. */
+        const double bound = 36 * energy / (64 * 12);
+        for (JDIMENSION y = 0; y < comp->height_in_blocks; ++y) {
+            JBLOCKROW row = (*info->mem->access_virt_barray)(
+                (j_common_ptr)info, arrays[i], y, 1, FALSE)[0];
+            for (JDIMENSION x = 0; x < comp->width_in_blocks; ++x) {
+                double tmp[8][8] = {{0}};
+                for (int k = 0; k < 64; ++k) {
+                    if (!row[x][k]) continue;
+                    double coeff = (double)row[x][k] * q[k];
+                    for (int j = 0; j < 8; ++j)
+                        tmp[k / 8][j] += coeff * basis[j][k % 8];
+                }
+                for (int r = 0; r < 8; ++r) {
+                    for (int j = 0; j < 8; ++j) {
+                        double sample = 128;
+                        for (int k = 0; k < 8; ++k)
+                            sample += basis[r][k] * tmp[k][j];
+                        double excess = sample > 255 ? sample - 255 : -sample;
+                        if (excess > 2 && (excess - 2) * (excess - 2) > bound)
+                            return 0;
+                    }
+                }
+            }
+        }
+    }
+    return 1;
+}
+
 static long probe(struct jpeg_decompress_struct *info, struct errors *errors,
                   const unsigned char *data, unsigned long size, double *seam) {
     int code = setjmp(errors->fail);
@@ -44,32 +97,52 @@ static long probe(struct jpeg_decompress_struct *info, struct errors *errors,
     if (info->progressive_mode || info->arith_code ||
         (double)info->image_width * info->image_height > 16000000)
         return -1;
-    /* Decode one sample per 8x8 block. Compare row means in YCbCr so
-       shifts in the DC predictor are visible even in low-texture areas. */
-    info->scale_num = 1;
-    info->scale_denom = 8;
-    if (info->jpeg_color_space == JCS_YCbCr) info->out_color_space = JCS_YCbCr;
+    /* In buffered mode libjpeg exposes coefficient arrays before EOI.
+     * Inspect only completed MCU rows. This also prunes invalid prefixes
+     * before clipped RGB samples can hide a broken DC predictor. */
+    if (info->data_precision != 8 || info->num_components > 4 ||
+        info->comps_in_scan != info->num_components) return -1;
+    info->buffered_image = TRUE;
     if (!jpeg_start_decompress(info)) return 0;
-    int channels = info->output_components;
-    if (channels < 1 || channels > 4) return -1;
-    JSAMPARRAY row = (*info->mem->alloc_sarray)((j_common_ptr)info, JPOOL_IMAGE,
-                                               info->output_width * channels, 1);
-    double prev[4] = {0};
-    while (info->output_scanline < info->output_height) {
-        if (!jpeg_read_scanlines(info, row, 1)) return 0;
-        double mean[4] = {0};
-        for (unsigned x = 0; x < info->output_width; ++x)
-            for (int c = 0; c < channels; ++c)
-                mean[c] += row[0][x * channels + c];
-        double delta = 0;
-        for (int c = 0; c < channels; ++c) {
-            mean[c] /= info->output_width;
-            double diff = mean[c] - prev[c];
-            delta += diff < 0 ? -diff : diff;
-            prev[c] = mean[c];
+    jvirt_barray_ptr *arrays = jpeg_read_coefficients(info);
+    if (!arrays) return -1;
+    double previous[4] = {0};
+    JDIMENSION next[4] = {0};
+    for (;;) {
+        int state = jpeg_consume_input(info);
+        if (state == JPEG_SUSPENDED) return 0;
+        if (state == JPEG_REACHED_SOS) return -1;
+        if (state == JPEG_REACHED_EOI) break;
+        if (state != JPEG_ROW_COMPLETED && state != JPEG_SCAN_COMPLETED) continue;
+        for (int i = 0; i < info->num_components; ++i) {
+            const jpeg_component_info *comp = &info->comp_info[i];
+            if (!comp->quant_table || !comp->width_in_blocks) return -1;
+            int step = comp->quant_table->quantval[0];
+            int tolerance = step / 2 + 1;
+            JDIMENSION stop = info->input_iMCU_row * comp->v_samp_factor;
+            if (stop > comp->height_in_blocks) stop = comp->height_in_blocks;
+            for (; next[i] < stop; ++next[i]) {
+                JBLOCKROW row = (*info->mem->access_virt_barray)(
+                    (j_common_ptr)info, arrays[i], next[i], 1, FALSE)[0];
+                double mean = 0;
+                for (JDIMENSION x = 0; x < comp->width_in_blocks; ++x) {
+                    /* The unquantized DC is 8 times the level-shifted
+                     * block mean. Allow half a step and DCT rounding. */
+                    int dc = row[x][0] * step;
+                    if (dc < -1024 - tolerance || dc > 1016 + tolerance) return -1;
+                    mean += dc;
+                }
+                mean /= 8.0 * comp->width_in_blocks;
+                double delta = mean - previous[i];
+                if (delta < 0) delta = -delta;
+                if (next[i] && delta > *seam) *seam = delta;
+                previous[i] = mean;
+            }
         }
-        if (info->output_scanline > 1 && delta > *seam) *seam = delta;
     }
+    for (int i = 0; i < info->num_components; ++i)
+        if (next[i] != info->comp_info[i].height_in_blocks) return -1;
+    if (!plausible_samples(info, arrays)) return -1;
     if (!jpeg_finish_decompress(info)) return 0;
     return (long)(size - info->src->bytes_in_buffer);
 }
@@ -101,11 +174,27 @@ void block_edge_profile(const unsigned char *rgb, size_t width, size_t height,
                  double *edges) {
     const size_t stride = 3 * width;
     edges[0] = edges[1] = edges[2] = edges[3] = 0;
+    /* Estimate texture from the 98th percentile of non-block edges.
+     * A patterned image can have many large changes away from seams. */
+    size_t bins[256] = {0}, count = 0;
+    for (size_t y = 1; y < height; ++y) {
+        if (y % 8 == 0) continue;
+        ++bins[(unsigned)row_change(rgb + (y - 1) * stride, stride)];
+        ++count;
+    }
+    size_t target = count / 50;
+    int texture = 255;
+    while (texture > 0 && bins[texture] <= target) {
+        target -= bins[texture];
+        --texture;
+    }
+    double scale = texture > 16 ? 16.0 / texture : 1.0;
     for (size_t y = 8; y + 2 < height; y += 8) {
         const unsigned char *row = rgb + (y - 1) * stride;
         double edge = row_change(row, stride)
             - (row_change(row - 2 * stride, stride)
                + row_change(row + 2 * stride, stride)) * 0.5;
+        edge *= scale;
         /* Ignore outer borders for the single strong-edge test. */
         if (y >= 16 && y + 16 <= height && edge > edges[3]) edges[3] = edge;
         if (edge > edges[0]) {

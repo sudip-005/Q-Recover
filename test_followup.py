@@ -1,0 +1,105 @@
+"""Regression tests for the Phase 3.5 follow-up. No external photos needed."""
+
+import io
+import random
+
+import pytest
+from PIL import Image
+
+from baseline.carve import (
+    continuity,
+    finalists,
+    metadata_extents,
+    search,
+    shortlist,
+    split_extent,
+)
+from benchmark.followup import exclusions
+from benchmark.robust import controlled
+from benchmark.volume import BLOCK, format_volume
+from test_phase1 import sample
+
+
+@pytest.mark.parametrize("coefficient", [0, 1], ids=["dc", "ac"])
+def test_reject_impossible_samples_before_clipping(coefficient):
+    photo = Image.new("L", (8, 8), 255)
+    if coefficient:
+        photo.paste(0, (0, 0, 4, 8))
+    buf = io.BytesIO()
+    photo.save(buf, "JPEG", quality=100)
+    valid = buf.getvalue()
+    assert continuity(valid)[0] == len(valid)
+    # Amplify one coefficient through its quantizer. The stream still
+    # decodes in Pillow, which silently clips the impossible samples.
+    data = bytearray(valid)
+    start = data.index(b"\xff\xdb") + 5
+    data[start + coefficient] = 3
+    with Image.open(io.BytesIO(data)) as decoded:
+        decoded.load()
+    assert continuity(bytes(data))[0] == -1
+
+
+def test_patterned_photo_keeps_real_edges():
+    photo = Image.new("L", (192, 192))
+    for y in range(photo.height):
+        value = 128 + (32 if y // 8 % 2 else -32) + (32 if y % 2 else -32)
+        photo.paste(value, (0, y, photo.width, y + 1))
+    buf = io.BytesIO()
+    photo.save(buf, "JPEG", quality=98)
+    data = buf.getvalue()
+    runs = {0: data[:512], 1024: data[512:]}
+    assert continuity(data)[0] == len(data)
+    assert list(finalists({(0, 1024): len(data)}, runs, shortlist(runs), 512))
+
+
+def test_adjacent_tails_and_split_marker():
+    a = b"x" * (BLOCK - 1) + b"\xff"
+    b = b"\xd9" + bytes(BLOCK - 1)
+    c = b"\x82" * BLOCK
+    assert list(split_extent(a + b + c, 0, BLOCK)) == [(0, a + b), (2 * BLOCK, c)]
+
+
+def test_metadata_keeps_text_and_detects_random_residue():
+    text = b" " * BLOCK
+    noise = random.Random(36).randbytes(BLOCK)
+    header = sample()[:BLOCK]
+    assert list(metadata_extents(header + noise + text, b"\0", BLOCK)) == [
+        (0, header),
+        (2 * BLOCK, text),
+    ]
+
+
+def test_wider_search_can_recover_backward_continuation():
+    photo = sample()
+    head = 22 * BLOCK
+    runs = {0: photo[BLOCK:], head: photo[:BLOCK]}
+    for i in range(1, 10):
+        runs[2 * i * BLOCK] = b"\xff\xd9" + bytes(BLOCK - 2)
+    assert search(head, runs, shortlist(runs), BLOCK, set())[1] == 0
+    path, size = search(head, runs, shortlist(runs, 32, 32), BLOCK, set(), width=24)
+    assert path == (head, 0) and size == len(photo)
+
+
+def test_interleaved_residue_preserves_every_target(tmp_path):
+    template = tmp_path / "blank.img"
+    format_volume(template)
+    photos = [random.Random(i).randbytes(6 * BLOCK) for i in range(5)]
+    new = tmp_path / "new.img"
+    maps = controlled(template, new, "mixed_shuffle", photos, 3)
+    assert maps == controlled(template, tmp_path / "control.img", "shuffled", photos, 3)
+    raw = new.read_bytes()
+    occupied = {n for row in maps for n in row}
+    assert all(
+        any(raw[n * BLOCK : (n + 1) * BLOCK])
+        for n in range(min(occupied), max(occupied))
+    )
+    for row, data in zip(maps, photos, strict=True):
+        assert b"".join(raw[n * BLOCK : (n + 1) * BLOCK] for n in row) == data
+
+
+def test_followup_requires_verified_exclusions(tmp_path):
+    (tmp_path / "private").mkdir()
+    (tmp_path / "seal.json").write_text('{"pets-0.json":"invalid"}')
+    (tmp_path / "private" / "pets-0.json").write_text("{}")
+    with pytest.raises(ValueError, match="manifest changed"):
+        exclusions(tmp_path)

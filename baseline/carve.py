@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import math
+from collections import Counter
 from itertools import pairwise
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from recover import validate_jpeg
 
 SOI = b"\xff\xd8\xff"
 BEAM = 4
+RETRY_BEAM = 24
 MAX_RUNS = 8
 MAX_BYTES = 4 * 1024**2
 FORWARD = 16
@@ -117,6 +119,10 @@ def split_extent(data, start, block):
             if pos > begin:
                 yield start + begin, data[begin:pos]
             begin = pos + block
+        elif b"\xff\xd9" in chunk or (pos and data[pos - 1 : pos + 1] == b"\xff\xd9"):
+            # Two surviving tails can share an unallocated extent.
+            yield start + begin, data[begin : pos + block]
+            begin = pos + block
     if begin < len(data):
         yield start + begin, data[begin:]
 
@@ -173,7 +179,7 @@ def segments(raw, bits, block):
             yield from guided_extent(pos, chunk, block)
 
 
-def shortlist(runs, forward=FORWARD):
+def shortlist(runs, forward=FORWARD, backward=BACKWARD):
     """Freeze candidate edges before decoding or ranking any joins."""
     from bisect import bisect_left, bisect_right
 
@@ -181,7 +187,7 @@ def shortlist(runs, forward=FORWARD):
     pool = {}
     for pos in runs:
         i, j = bisect_left(tails, pos), bisect_right(tails, pos)
-        pool[pos] = tails[max(0, i - BACKWARD) : i] + tails[j : j + forward]
+        pool[pos] = tails[max(0, i - backward) : i] + tails[j : j + forward]
     return pool
 
 
@@ -224,17 +230,17 @@ def finalists(complete, runs, pool, block):
             if (
                 second > MAX_SECOND_EDGE
                 or third > MAX_THIRD_EDGE
-                or interior > MAX_INTERIOR_EDGE
+                or interior + second + third > MAX_INTERIOR_EDGE
             ):
                 continue
             distance = sum(
                 proximity(a, a + len(runs[a]), b, b + len(runs[b]), block)
                 for a, b in links
             )
-            yield distance - peak - second / 2, order, size
+            yield distance - peak - second / 2 - third / 4, order, size
 
 
-def search(head, runs, pool, block, used):
+def search(head, runs, pool, block, used, *, width=BEAM):
     prefix = runs[head]
     state, initial = continuity(prefix)
     if state > 0:
@@ -260,23 +266,64 @@ def search(head, runs, pool, block, used):
                 if size > 0:
                     complete[path + (b,)] = size
                 else:
-                    pending.append((value, path + (b,), joined, distance))
+                    pending.append((value, path + (b,), distance))
         ranked = sorted(finalists(complete, runs, pool, block), reverse=True)
         if ranked:
             best, path, size = ranked[0]
             if len(ranked) > 1 and best - ranked[1][0] < MIN_MARGIN:
                 break  # Two plausible endings. Preserve only unambiguous source bytes.
+            # Recheck nonlocal winners before reserving another file's
+            # fragments. A narrow beam can miss a stronger continuation.
+            if width < RETRY_BEAM and any(
+                b < a or any(a < c < b and c not in used for c in pool[a])
+                for a, b in pairwise(path)
+            ):
+                return search(head, runs, pool, block, used, width=RETRY_BEAM)
             return path, size
         if not pending:
             break
         # Reserve a slot for local continuity, even for high-contrast photos.
-        nearest = max(pending, key=lambda item: item[3])
+        nearest = max(pending, key=lambda item: item[2])
         choices = [nearest] + [
             item for item in sorted(pending, reverse=True) if item is not nearest
-        ][: BEAM - 1]
-        beam = [(cost, path, data) for _, path, data, cost in choices]
+        ][: width - 1]
+        # Retain bytes for selected paths only, never the entire frontier.
+        beam = [
+            (cost, path, b"".join(runs[p] for p in path)) for _, path, cost in choices
+        ]
     # Only export the initial contiguous bytes when no complete path survives.
     return (head,), 0
+
+
+def uniform_bytes(chunk):
+    """Pearson statistic for 256 equal-probability byte values."""
+    if len(chunk) < 2048:
+        return False
+    counts = Counter(chunk)
+    statistic = 256 * sum(n * n for n in counts.values()) / len(chunk) - len(chunk)
+    return abs(statistic - 255) <= 3 * math.sqrt(2 * 255)
+
+
+def metadata_extents(raw, bits, block):
+    """Split random residue without treating XML or embedded previews as scans."""
+    for start, data in extents(raw, bits, block):
+        begin = 0
+        for pos in range(0, len(data), block):
+            chunk = data[pos : pos + block]
+            # Only suspect high-diversity binary clusters containing many
+            # unescaped FF bytes. JPEG thumbnails use FF00 stuffing.
+            if (
+                chunk.startswith(SOI)
+                or chunk.count(b"\xff") - chunk.count(b"\xff\x00") < 8
+                or chunk.count(b"\xff\x00") > 1
+                or not uniform_bytes(chunk)
+            ):
+                continue
+            if pos > begin:
+                yield start + begin, data[begin:pos]
+            begin = pos + block
+        if begin < len(data):
+            yield start + begin, data[begin:]
 
 
 def metadata_paths(raw, bits, block, runs, found):
@@ -298,20 +345,24 @@ def metadata_paths(raw, bits, block, runs, found):
     # Avoid overlapping any primary reconstruction, including split runs.
     coarse = {
         a: data
-        for a, data in extents(raw, bits, block)
+        for a, data in metadata_extents(raw, bits, block)
         if all(c not in claimed for c in range(a, a + len(data), block))
     }
-    pool = shortlist(coarse, RETRY_FORWARD)
     used = set()
     fallback = {}
-    for head in pending:
-        if head not in coarse:
-            continue
-        path, size = search(head, coarse, pool, block, used)
-        if size:
-            used.update(path)
-            found[head] = path, size
-            fallback[head] = coarse
+    # Rebuild the pool after resolving collisions between incomplete
+    # headers. Long APP segments may have no usable scan signal yet.
+    for width in (BEAM, RETRY_BEAM):
+        available = {a: v for a, v in coarse.items() if a not in used}
+        pool = shortlist(available, RETRY_FORWARD, RETRY_FORWARD)
+        for head in pending:
+            if head not in available:
+                continue
+            path, size = search(head, available, pool, block, used, width=width)
+            if size:
+                used.update(path)
+                found[head] = path, size
+                fallback[head] = coarse
     return fallback
 
 
@@ -345,6 +396,16 @@ def carve(image, output):
                 used.update(path)
         found[head] = path, size
 
+    # Once easy claims have been resolved, widen the beam on the
+    # remaining candidates. Include long backward jumps on small pools.
+    unclaimed = {a: v for a, v in runs.items() if a not in used}
+    later = shortlist(unclaimed, RETRY_FORWARD, RETRY_FORWARD)
+    for head, (path, size) in found.items():
+        if path and not size and head in later:
+            path, size = search(head, unclaimed, later, block, used, width=RETRY_BEAM)
+            if size:
+                used.update(path)
+                found[head] = path, size
     fallback = metadata_paths(raw, bits, block, runs, found)
     for head, (path, size) in found.items():
         source = fallback.get(head, runs)
@@ -378,6 +439,7 @@ def carve(image, output):
         "pool": pool,
         "retry_pool": extended,
         "retried": retries,
+        "remaining_pool": later,
         "metadata_recovered": list(fallback),
         "outputs": results,
     }

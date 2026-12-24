@@ -30,7 +30,7 @@ SEED = 350701
 BATCH = 10
 
 
-def select(path, keys, prior):
+def select(path, keys, prior, *, seed=SEED):
     with path.open("rb") as f:
         if hashlib.file_digest(f, "sha256").hexdigest() != SOURCES[path.name]:
             raise ValueError("Unexpected source archive")
@@ -55,7 +55,7 @@ def select(path, keys, prior):
     result = []
     categories = set()
     for name, data in sorted(
-        candidates, key=lambda x: digest(f"{SEED}/{x[0]}".encode())
+        candidates, key=lambda x: digest(f"{seed}/{x[0]}".encode())
     ):
         category = Path(name).parent.name
         if path.suffix == ".zip" and category in categories:
@@ -92,11 +92,26 @@ def controlled(template, target, case, photos, seed):
     bits = bitmap(template)
     raw = bytearray(template.read_bytes())
     lengths = list(map(len, photos))
-    rows = layout("shuffled" if case == "shuffled" else "four", lengths, bits, seed)
+    rows = layout(
+        "shuffled" if case in ("shuffled", "mixed_shuffle") else "four",
+        lengths,
+        bits,
+        seed,
+    )
     verify_map(rows, lengths, bits)
     transfer(raw, case, rows, photos, write=True)
     rng = random.Random(f"{seed}/{case}")
     occupied = {n for row in rows for n in row}
+    if case == "mixed_shuffle":
+        # With interleaving, a logical gap may contain other photos.
+        # Fill only unoccupied free clusters inside the physical span.
+        for c in range(min(occupied), max(occupied)):
+            if c not in occupied and not allocated(bits, c):
+                raw[c * BLOCK : (c + 1) * BLOCK] = (
+                    rng.randbytes(BLOCK)
+                    if rng.randrange(2)
+                    else (b"timestamp log entry\n" * 256)[:BLOCK]
+                )
     for row in rows:
         if case in ("single_gap", "mixed_gaps"):
             for left, right in itertools.pairwise(row):
@@ -129,16 +144,27 @@ def controlled(template, target, case, photos, seed):
     return rows
 
 
-def make_group(template, keys, folder, photos, index, source):
+def make_group(
+    template,
+    keys,
+    folder,
+    photos,
+    index,
+    source,
+    *,
+    seed_id=SEED,
+    cases=CASES,
+    tight=False,
+):
     paths = [keys / (p["sha256"] + ".jpg") for p in photos]
     data = [p.read_bytes() for p in paths]
     entries = []
-    seed = f"{SEED}/{source}/{index}"
-    for case in CASES:
+    seed = f"{seed_id}/{source}/{index}"
+    for case in cases:
         target = folder / (digest(f"{seed}/{case}".encode())[:20] + ".img")
         if case == "churn":
             format_volume(target)
-            maps = workload(target, paths, seed)
+            maps = workload(target, paths, seed, tight=tight)
         else:
             maps = controlled(template, target, case, data, seed)
         raw = target.read_bytes()

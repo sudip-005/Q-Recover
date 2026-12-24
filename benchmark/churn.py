@@ -10,7 +10,7 @@ from dissect.ntfs import NTFS
 from .volume import BLOCK, SIZE, allocated, bitmap, unlink_files
 
 
-def workload(image, paths, seed):
+def workload(image, paths, seed, *, tight=False):
     """Only call on a disposable, freshly formatted benchmark image."""
     rng = random.Random(seed)
 
@@ -36,13 +36,13 @@ def workload(image, paths, seed):
         holes = []
         space = 0
         while space < needed + 128:
-            n = rng.randint(3, 10)
+            n = rng.randint(4, 7) if tight else rng.randint(3, 10)
             name = f"tmp{len(holes)}.bin"
             write(name, n)
             write(f"keep{len(holes)}.dat", rng.randint(2, 8))
             holes.append(name)
             space += n
-        write("archive.dat", free() - 30)
+        write("archive.dat", free() - (16 if tight else 30))
         unlink_files(image, holes)
         names = [f"snap{i}.jpg" for i in range(len(paths))]
         for p, name in zip(paths, names, strict=True):
