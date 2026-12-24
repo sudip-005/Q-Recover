@@ -30,12 +30,19 @@ def exclusions(previous, sources=(*SPLITS, "caltech")):
     return prior
 
 
-def build(sources, previous, root, followup=None):
+def build(sources, previous, root, followup=None, confirmation=None):
     prior = exclusions(previous)
     seed = SEED
     if followup is not None:
         prior.extend(exclusions(followup, SPLITS))
         seed = 351903
+    if confirmation is not None:
+        if followup is None:
+            raise ValueError("Both previous evaluation directories are required")
+        prior.extend(exclusions(confirmation, SPLITS))
+        seed = 351904
+    if len({p["sha256"] for p in prior}) != len(prior):
+        raise ValueError("Duplicate exclusion cohort")
     root.mkdir(parents=True, exist_ok=False)
     keys = root / "private"
     keys.mkdir(mode=0o700)
@@ -56,7 +63,7 @@ def build(sources, previous, root, followup=None):
                 source,
                 seed_id=seed,
                 cases=FOLLOWUP,
-                tight=True,
+                tight=confirmation is None,
             )
             save(keys / f"{split}-{i}.json", group)
     save(
@@ -75,5 +82,16 @@ if __name__ == "__main__":
         type=Path,
         help="Exclude the first follow-up cohort and build the final check",
     )
+    parser.add_argument(
+        "--exclude-confirmation",
+        type=Path,
+        help="Also exclude the second follow-up cohort for a new conflict check",
+    )
     args = parser.parse_args()
-    build(args.archives, args.previous, args.output, args.exclude_followup)
+    build(
+        args.archives,
+        args.previous,
+        args.output,
+        args.exclude_followup,
+        args.exclude_confirmation,
+    )

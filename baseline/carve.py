@@ -425,6 +425,21 @@ def metadata_paths(raw, bits, block, runs, found):
     return fallback
 
 
+def backward_conflict(path, unresolved):
+    """A late reverse jump can borrow the tail of an unresolved file.
+
+    In the last, widest search we let earlier unresolved headers keep
+    priority over their forward continuations. A header cannot compete
+    against itself. Resolved files have already reserved their runs.
+    """
+    return any(
+        b < other < a and other != path[0]
+        for a, b in pairwise(path)
+        if b < a
+        for other in unresolved
+    )
+
+
 def carve(image, output):
     if not image.is_file() or image.stat().st_size > 256 * 1024**2:
         raise ValueError("Expected a regular NTFS fixture up to 256 MiB")
@@ -459,10 +474,16 @@ def carve(image, output):
     # remaining candidates. Include long backward jumps on small pools.
     unclaimed = {a: v for a, v in runs.items() if a not in used}
     later = shortlist(unclaimed, RETRY_FORWARD, RETRY_FORWARD)
+    unresolved = {h for h, (_, size) in found.items() if not size}
+    withheld = []
     for head, (path, size) in found.items():
         if path and not size and head in later:
             path, size = search(head, unclaimed, later, block, used, width=RETRY_BEAM)
+            if size and backward_conflict(path, unresolved):
+                withheld.append(head)
+                continue
             if size:
+                unresolved.remove(head)
                 used.update(path)
                 found[head] = path, size
     fallback = metadata_paths(raw, bits, block, runs, found)
@@ -499,6 +520,7 @@ def carve(image, output):
         "retry_pool": extended,
         "retried": retries,
         "remaining_pool": later,
+        "withheld_conflicts": withheld,
         "metadata_recovered": list(fallback),
         "outputs": results,
     }

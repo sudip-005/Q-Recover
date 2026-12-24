@@ -136,3 +136,36 @@ def test_metadata_does_not_confuse_xmp_padding_and_text_records():
         (0, tail),
         (2 * BLOCK, tail),
     ]
+
+
+def test_late_backward_conflict():
+    from baseline.carve import backward_conflict
+
+    assert backward_conflict((10, 60, 20), {10, 30})
+    assert not backward_conflict((10, 60, 20), {10})
+    assert not backward_conflict((10, 20, 60), {10, 30})
+    assert not backward_conflict((40, 10, 20), {40, 50})
+
+
+def test_late_conflict_keeps_partial(tmp_path, monkeypatch):
+    from baseline import carve as module
+
+    image = tmp_path / "fixture.img"
+    format_volume(image)
+    data = sample()
+    k = 4 * BLOCK
+    runs = {0: data[:BLOCK], k: data[:BLOCK], 2 * k: data[BLOCK:]}
+    monkeypatch.setattr(module, "segments", lambda *args: runs.items())
+
+    def proposal(head, runs, pool, block, used, **kw):
+        if head == 0 and kw:
+            return (0, 2 * k, k // 2), len(data)
+        return (head,), 0
+
+    runs[k // 2] = b"tail"
+    monkeypatch.setattr(module, "search", proposal)
+    out = tmp_path / "out"
+    report = module.carve(image, out)
+    assert report["withheld_conflicts"] == [0]
+    assert all(r["status"] == "partial" for r in report["outputs"])
+    assert report["outputs"][0]["extents"] == [[0, BLOCK]]
