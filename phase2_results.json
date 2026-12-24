@@ -1,0 +1,15 @@
+{
+  "photos": 300,
+  "splits": {
+    "train": 210,
+    "validation": 45,
+    "test": 45
+  },
+  "images": 140,
+  "byte_exact_replays": 120,
+  "ntfs_replays": 20,
+  "complete_targets": 1800,
+  "incomplete_targets": 300,
+  "denied_opens": 2380,
+  "original_bytes": 21357873
+}

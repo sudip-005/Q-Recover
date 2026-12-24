@@ -2,9 +2,11 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
-**Phase 1 passed.** The first experiment copies an intact file from a known NTFS path and verifies every byte. The directory entry still exists. Deleted-file discovery, fragment matching and AI are future experiments.
+**Phase 2 completed.** The benchmark contains 300 distinct photos in 140 NTFS images. All seven deletion and fragmentation scenarios passed replay checks. Phase 3 will test how many files a recovery algorithm can reconstruct.
 
-## Run the experiment
+[Build or replay the pilot](PHASE2.md) · [Pilot results](phase2_results.json) · [Benchmark code](benchmark/)
+
+## Run the Phase 1 experiment
 
 Use Linux or Ubuntu in WSL with Python 3.12. From the repository root run
 
@@ -14,7 +16,7 @@ sudo apt-get install -y ntfs-3g python3-venv
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m pytest -q -s
+python -m pytest -q -s test_phase1.py
 ```
 
 Expect **8 passed** and a JSON record containing the source hash, JPEG hash, offset, dimensions and environment. The NTFS formatter may warn that its temporary file is not a bootable device. No mounting or administrator privileges are needed for tests. The generated image lives in pytest's temporary directory.
@@ -36,8 +38,8 @@ The reader opens the image read-only, looks up the file in the NTFS Master File 
 | Phase | Goal | Status |
 |---|---|---|
 | 1 | Define scoring and verify intact extraction | Passed |
-| 2 | Build a 300-photo pilot with block maps and controlled deletions | Next |
-| 3 | Implement carving and compare with PhotoRec | Planned |
+| 2 | Build a 300-photo pilot with block maps and controlled deletions | Passed |
+| 3 | Implement carving and compare with PhotoRec | Next |
 | 4 | Train a graph neural network to score fragment joins | Planned |
 | 5 | Compare quantum-inspired search with classical solvers | Planned |
 | 6 | Calibrate confidence and integrate recovery | Planned |

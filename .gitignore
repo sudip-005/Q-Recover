@@ -8,3 +8,8 @@ __pycache__/
 *.jpeg
 artifacts/
 data/
+.ruff_cache/
+**/private/
+**/inputs/
+flower_photos.tgz
+*.zip
