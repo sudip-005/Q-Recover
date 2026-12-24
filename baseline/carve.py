@@ -159,7 +159,7 @@ def split_extent(data, start, block):
         # Incomplete headers are handled by the strict decoder, never by
         # scanning EXIF thumbnails or tables as entropy.
         if scan is None:
-            yield start, data
+            yield from split_metadata(start, data, block)
             return
         first = (scan + block - 1) // block * block
     begin = 0
@@ -280,7 +280,7 @@ def finalists(complete, runs, pool, block):
             if (
                 second > MAX_SECOND_EDGE
                 or third > MAX_THIRD_EDGE
-                or interior + second + third > MAX_INTERIOR_EDGE
+                or interior > MAX_INTERIOR_EDGE
             ):
                 continue
             distance = sum(
@@ -357,32 +357,37 @@ def uniform_bytes(chunk):
 def metadata_extents(raw, bits, block):
     """Split random residue without treating XML or embedded previews as scans."""
     for start, data in extents(raw, bits, block):
-        begin = 0
-        for pos in range(0, len(data), block):
-            chunk = data[pos : pos + block]
-            # Only suspect high-diversity binary clusters containing many
-            # unescaped FF bytes. JPEG thumbnails use FF00 stuffing.
-            # Repeated plain-text records can interrupt metadata. Keep
-            # XML tags and whitespace-only XMP padding as candidates.
-            records = (
-                chunk.count(b"\n") >= 4
-                and b"<" not in chunk
-                and b">" not in chunk
-                and len(chunk.strip()) > block // 2
-                and all(32 <= c < 127 or c in (9, 10, 13) for c in chunk)
-            )
-            random_data = (
-                chunk.count(b"\xff") - chunk.count(b"\xff\x00") >= 4
-                and chunk.count(b"\xff\x00") <= 1
-                and uniform_bytes(chunk)
-            )
-            if chunk.startswith(SOI) or not (records or random_data):
-                continue
-            if pos > begin:
-                yield start + begin, data[begin:pos]
-            begin = pos + block
-        if begin < len(data):
-            yield start + begin, data[begin:]
+        yield from split_metadata(start, data, block)
+
+
+def split_metadata(start, data, block):
+    """Preserve opaque metadata without hiding later candidate tails."""
+    begin = 0
+    for pos in range(0, len(data), block):
+        chunk = data[pos : pos + block]
+        # Only suspect high-diversity binary clusters containing many
+        # unescaped FF bytes. JPEG thumbnails use FF00 stuffing.
+        # Repeated plain-text records can interrupt metadata. Keep
+        # XML tags and whitespace-only XMP padding as candidates.
+        records = (
+            chunk.count(b"\n") >= 4
+            and b"<" not in chunk
+            and b">" not in chunk
+            and len(chunk.strip()) > block // 2
+            and all(32 <= c < 127 or c in (9, 10, 13) for c in chunk)
+        )
+        random_data = (
+            chunk.count(b"\xff") - chunk.count(b"\xff\x00") >= 4
+            and chunk.count(b"\xff\x00") <= 1
+            and uniform_bytes(chunk)
+        )
+        if chunk.startswith(SOI) or not (records or random_data):
+            continue
+        if pos > begin:
+            yield start + begin, data[begin:pos]
+        begin = pos + block
+    if begin < len(data):
+        yield start + begin, data[begin:]
 
 
 def metadata_paths(raw, bits, block, runs, found):

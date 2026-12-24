@@ -19,3 +19,9 @@ Freeze the thumbnail and text-handling correction and [new manifest hashes](fina
 The final check above is closed. Its frozen results remain in the files beginning with `final-before` and `final-after`. Two damaged targets produced the same spurious reconstruction. After inspecting that failure, we introduced a conservative rule for reverse jumps during the widest retry. A jump across another unresolved header now leads to a partial export. No decoder threshold was changed. Results for that change on the same photos are regression checks.
 
 Freeze the safeguard and [third cohort manifest hashes](conflict-seal.json) before either reader processes 80 additional photos, seed 351904. Exclude all 280 previously evaluated photos. Use the same eight cases and unchanged scoring. Use the original Phase 3.5 NTFS workload for this cohort because the tighter allocator configuration could not write the tenth photo on one volume. Keep the same seed and photos for the rebuild. Report the first run on this group as the independent check of the released reader.
+
+## Release verification
+
+On the third cohort, the conflict safeguard yielded 418/432 intact recoveries with zero wrong complete claims. An incomplete header hid other files' runs on one interleaved volume. A strong natural edge also failed the combined edge check. The release exposes the remaining tails during metadata splitting and applies the three existing edge limits independently. All three earlier cohorts are now regression sets.
+
+Use one fixed release check with seed 351905, excluding all 360 evaluated photos. Pair the original Phase 3.5 and release readers on eight scenarios for 40 new photos per source. Keep the same original NTFS workload used for seed 351904. Freeze the reader, [manifest hashes](release-seal.json) and comparison protocol first. Report this result separately, including all misses and incorrect claims. Leave the reserve and Phase 7 partition untouched.

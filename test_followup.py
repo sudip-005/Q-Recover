@@ -169,3 +169,24 @@ def test_late_conflict_keeps_partial(tmp_path, monkeypatch):
     assert report["withheld_conflicts"] == [0]
     assert all(r["status"] == "partial" for r in report["outputs"])
     assert report["outputs"][0]["extents"] == [[0, BLOCK]]
+
+
+def test_unfinished_header_does_not_hide_another_files_tail():
+    # A partial APP1 followed by log residue and another photo's scan.
+    prefix = (b"\xff\xd8\xff\xe1\xfe\x00").ljust(BLOCK, b"\x02")
+    log = (b"request received\n" * BLOCK)[:BLOCK]
+    tail = b"\x83" * BLOCK
+    assert list(split_extent(prefix + log + tail, 0, BLOCK)) == [
+        (0, prefix),
+        (2 * BLOCK, tail),
+    ]
+
+
+def test_single_cliff_and_small_texture_changes(monkeypatch):
+    from baseline import carve as module
+
+    monkeypatch.setattr(module, "edge_costs", lambda data: (42, 7, 5, 42))
+    runs = {0: b"first", 1024: b"second"}
+    assert list(finalists({(0, 1024): 11}, runs, shortlist(runs), 512))
+    monkeypatch.setattr(module, "edge_costs", lambda data: (42, 41, 5, 42))
+    assert not list(finalists({(0, 1024): 11}, runs, shortlist(runs), 512))
