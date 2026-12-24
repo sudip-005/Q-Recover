@@ -10,6 +10,10 @@ Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recogni
 
 [Phase 3 report and setup](PHASE3.md) · [Validation metrics](results/validation.json) · [Training metrics](results/train.json) · [Stress metrics](results/stress.json)
 
+**Next up · [Phase 4 plan](PHASE4.md)**
+
+Audit missing candidate joins, then compare a GNN with the classical reader and boosted trees under the same search budget. Training has not started.
+
 ## Carve deleted photos
 
 After the [Linux build steps](PHASE3.md#run-the-baseline), use a fresh destination for a controlled NTFS volume image.
@@ -57,7 +61,7 @@ The reader opens the image read-only, looks up the file in the NTFS Master File 
 | 2 | Build a 300-photo pilot with block maps and controlled deletions | Passed |
 | 3 | Implement carving and compare with PhotoRec | Passed |
 | 3.5 | Test boundaries, damage, shuffled joins and independent photos | Follow-up complete |
-| 4 | Train a graph neural network to score fragment joins | Next |
+| 4 | [Train and evaluate a graph neural network for fragment joins](PHASE4.md) | Planned · weeks 8–11 |
 | 5 | Compare quantum-inspired search with classical solvers | Planned |
 | 6 | Calibrate confidence and integrate recovery | Planned |
 | 7 | Evaluate on held-out disk images | Planned |
