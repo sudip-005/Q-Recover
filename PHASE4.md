@@ -1,12 +1,56 @@
-# Phase 4 plan | Ranking JPEG fragment joins with a GNN
+# Phase 4 | JPEG fragment ranking
 
-**Status — planned, weeks 8–11.** Training has not started.
+**The first frozen comparison is complete.** The GNN recovered 509/512 intact targets with zero wrong complete claims on this benchmark. The [results and limitations](results/phase4/README.md) explain the ranking gap on new photos and the uncertainty relative to the simpler neural network.
+
+## Run the selected reader
+
+Follow the [Linux setup](PHASE3.md#run-the-baseline) through `make`. Use a controlled, authorized NTFS image starting at byte zero and a new output directory. The portable checkpoints require NumPy. Training additionally needs the pinned ML packages.
+
+```bash
+python -m pip install numpy==2.3.5
+python -m phase4.reader sample.img artifacts/phase4-gnn --method gnn
+```
+
+The reader uses 4 KiB clusters, baseline single-scan JPEGs with cluster-aligned headers, images up to 256 MiB, up to 256 candidate runs, and files up to 4 MiB and eight runs. It only exports bytes copied from the input. A proposed complete JPEG still needs independent verification. A new-reader partial contains one cluster. Inspect `report.json` for source offsets and `actions.npz` for pre-search candidates and scores. The other choices are `mlp`, `boost`, `content`, `layout` and the adaptive `baseline`. Use a separate destination for each run.
+
+## Reproduce development and scoring
+
+Use Python 3.12 on Linux with the Phase 3 dependencies. For CPU-only training, install the PyTorch CPU wheel first. These commands also run the model tests, which are optional for the older phases.
+
+```bash
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+python -m pip install -r requirements-ml.txt
+make
+python -m pytest -q
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+```
+
+The private graph archive provides the `initial` and `expanded` directories for retraining without photos. From the repository root, use `python -m phase4.train ../initial ../weights` and `python -m phase4.train ../expanded ../weights-extra`. The [frozen run](results/phase4/freeze.json) identifies the selected checkpoints and development index hashes.
+
+To rebuild from the original source archives, first prepare the [pilot](PHASE2.md), [Phase 3.5 data](PHASE35.md#replay) and [four follow-up groups](results/phase35/followup/README.md). The following commands use the previous follow-up directories in chronological order. Use new output paths. Keep all training data, disk images, exported candidates and keys outside Git and Python runtime directories.
+
+```bash
+python -m phase4.fixtures ../sources35 ../pilot ../b35 ../data4 --exclude ../a ../b ../c ../release
+python -m phase4.data ../pilot ../b35 ../data4 ../initial
+python -m phase4.data ../pilot ../b35 ../data4 ../expanded --augment ../a ../b ../c ../release
+python -m phase4.train ../initial ../weights
+python -m phase4.train ../expanded ../weights-extra
+python -m phase4.evaluate ../pilot ../b35 ../data4 ../weights ../val --split validation --jobs 6
+python -m phase4.evaluate ../pilot ../b35 ../data4 ../weights-extra ../val-extra --split validation --jobs 6
+python -m phase4.freeze ../data4/seal.json ../replica --initial ../initial ../weights ../val --expanded ../expanded ../weights-extra ../val-extra
+python -m phase4.evaluate ../pilot ../b35 ../data4 ../replica/models ../evaluation --split fresh --jobs 6
+python -m phase4.report ../pilot ../b35 ../data4 ../expanded ../val ../val-extra ../evaluation ../replica
+```
+
+A rebuild may change NTFS allocation and timestamps. The fresh evaluator checks the local seal and model hashes. Keep the released freeze intact and write a new one in the replica directory. Repeating this experiment is a replay. Any next model comparison needs a new evaluation group. The [comparison protocol](results/phase4/PROTOCOL.md) defines selection and scoring.
+
+## Original research plan
 
 **Research question.** Can a graph neural network (GNN) recover more intact JPEGs byte for byte than the Phase 3.5 reader and a boosted-tree scorer under the same search budget, while keeping incorrect complete claims at or below 1% on validation?
 
 The [Phase 3.5 reference](https://github.com/sudip-005/Q-Recover/commit/c641a9b9b5c43eaa4e8dd75965ce5b1bf3cdec20) includes the false end-marker fix. The [independent check](results/phase35/followup/README.md) scored 432/434 before that fix. The subsequent 434/434 came from a replay. Rerun the reference alongside each model on the same new volumes.
 
-## Milestones
+### Milestones
 
 | Week | Work | Evidence required to move on |
 |---|---|---|
@@ -15,7 +59,7 @@ The [Phase 3.5 reference](https://github.com/sudip-005/Q-Recover/commit/c641a9b9
 | 10 | Train a directed edge scorer in PyTorch Geometric. | Save checkpoints and validation results for three seeds. Compare with a model that uses the same features without message passing. |
 | 11 | Freeze models, candidate generation, acceptance rules and budgets. Run a paired comparison on fresh photos. | Publish per-scenario counts, uncertainty, failure examples and a reproducible inference command. Select the scorer for Phase 5 or record why the comparison is inconclusive. |
 
-## Week 8 · Establish the candidate graph
+### Week 8 · Establish the candidate graph
 
 Start with the [training](results/phase35/followup/pilot-train.json) and [validation](results/phase35/followup/pilot-validation.json) reports. The initial shortlist and first retry had identical coverage on this pilot.
 
@@ -31,7 +75,7 @@ Start with the [training](results/phase35/followup/pilot-train.json) and [valida
 
 **First implementation task.** Add a deterministic graph exporter and a separate labeler. Test an intact join, a backward join, an overwritten middle cluster, an unavailable true successor, duplicate candidates and overlapping byte ranges. Rebuilding twice should produce identical graph hashes. Removing or changing the answer keys must leave the exported graph unchanged.
 
-## Weeks 9–10 · Compare scorers fairly
+### Weeks 9–10 · Compare scorers fairly
 
 | Input | Features available at decision time |
 |---|---|
@@ -46,7 +90,7 @@ Keep original file lengths, hashes, source names, scenario IDs and true byte map
 - **Model.** Start with two directed message-passing layers, separate incoming and outgoing aggregation, and a small network scoring each source, destination and link together. Train a softmax over available successors and stop. Sum probability over equivalent correct continuations. Use early stopping on validation data and record seeds 42, 43 and 44. Keep ML dependencies optional so the baseline still runs independently.
 - **Controls.** For the ranking comparison, reuse the same graph, beam widths, decoder, conflict checks, stop policy, hardware and timeout for every scorer. Compare the unchanged Phase 3.5 tool separately, since its retry pools depend on earlier decisions. Include a scoring-only diagnostic with rejection disabled and keep those candidates out of recovered-file output.
 
-## Week 11 · Decide whether the GNN earns its cost
+### Week 11 · Decide whether the GNN earns its cost
 
 Freeze a run manifest with the source commit, split and graph hashes, feature schema, seeds, model weights, environment, hardware, time limit and acceptance threshold. Lock these before the fresh comparison. Use the [existing scoring rules](PROTOCOL.md#scoring-for-later-phases).
 

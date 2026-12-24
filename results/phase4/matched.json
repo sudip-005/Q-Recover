@@ -1,0 +1,50 @@
+{
+  "validation/pets": {
+    "joins": 193,
+    "top1": 150,
+    "top5": 184,
+    "missing": 22,
+    "continued": 6
+  },
+  "validation/imagenette": {
+    "joins": 186,
+    "top1": 141,
+    "top5": 171,
+    "missing": 20,
+    "continued": 9
+  },
+  "fresh/pets": {
+    "joins": 765,
+    "top1": 588,
+    "top5": 710,
+    "missing": 86,
+    "continued": 42
+  },
+  "fresh/imagenette": {
+    "joins": 728,
+    "top1": 502,
+    "top5": 655,
+    "missing": 80,
+    "continued": 30
+  },
+  "train/pets": {
+    "joins": 575,
+    "top1": 483,
+    "top5": 545,
+    "premature": 5,
+    "missing": 65,
+    "continued": 23,
+    "ends": 226,
+    "end_errors": 0
+  },
+  "train/imagenette": {
+    "joins": 543,
+    "top1": 422,
+    "top5": 510,
+    "premature": 16,
+    "missing": 60,
+    "continued": 29,
+    "ends": 228,
+    "end_errors": 0
+  }
+}

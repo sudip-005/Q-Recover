@@ -2,6 +2,10 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
+**Phase 4 results.** The GNN reader recovered **509/512 intact targets (99.41%)** on 80 fresh photos across nine layouts. It made zero incorrect complete claims. The adaptive Phase 3.5 reader recovered 449 and a simpler neural model recovered 508. All 60 extra recoveries over Phase 3.5 came from fully scattered fragments. Join ranking still weakened on new photos.
+
+[Results and overfitting checks](results/phase4/README.md) · [Run the GNN reader](PHASE4.md#run-the-selected-reader) · [Frozen checkpoints](results/phase4/models/) · [Workload results](results/phase4/fresh.csv)
+
 **Phase 3.5 follow-up.** On 80 new photos across eight layouts, byte-exact recovery improved from 397 to 432 of 434 intact targets (99.54%). No damaged target was marked complete. After investigating the two misses, a further fix recovered both on replay. The 20-photo reserve remains unused.
 
 [Follow-up report and limitations](results/phase35/followup/README.md) · [Results by layout](results/phase35/followup/summary.csv) · [Evaluation history](results/phase35/followup/PROTOCOL.md)
@@ -9,10 +13,6 @@ Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recogni
 [Original Phase 3.5 report](PHASE35.md) · [Before and after](results/phase35/comparison.csv) · [Frozen protocol](results/phase35/PROTOCOL.md)
 
 [Phase 3 report and setup](PHASE3.md) · [Validation metrics](results/validation.json) · [Training metrics](results/train.json) · [Stress metrics](results/stress.json)
-
-**Next up · [Phase 4 plan](PHASE4.md)**
-
-Audit missing candidate joins, then compare a GNN with the classical reader and boosted trees under the same search budget. Training has not started.
 
 ## Carve deleted photos
 
@@ -61,8 +61,8 @@ The reader opens the image read-only, looks up the file in the NTFS Master File 
 | 2 | Build a 300-photo pilot with block maps and controlled deletions | Passed |
 | 3 | Implement carving and compare with PhotoRec | Passed |
 | 3.5 | Test boundaries, damage, shuffled joins and independent photos | Follow-up complete |
-| 4 | [Train and evaluate a graph neural network for fragment joins](PHASE4.md) | Planned · weeks 8–11 |
-| 5 | Compare quantum-inspired search with classical solvers | Planned |
+| 4 | [Train and evaluate a graph neural network for fragment joins](PHASE4.md) | Frozen comparison complete |
+| 5 | Compare quantum-inspired search with classical solvers using the frozen scorer | Next |
 | 6 | Calibrate confidence and integrate recovery | Planned |
 | 7 | Evaluate on held-out disk images | Planned |
 | 8 | Publish methods, limitations and reproducible results | Planned |

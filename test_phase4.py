@@ -192,3 +192,45 @@ def test_portable_and_permutation_invariant(depth):
     perm = np.array([1, 2, 0])
     out = neural(x.numpy()[perm], e.numpy(), np.argsort(perm)[edges.numpy()], w)
     np.testing.assert_allclose(out, ref, atol=1e-5)
+
+
+def test_validation_selection():
+    from phase4.freeze import quality
+
+    r = {
+        "false_complete_rate": 0.0,
+        "wrong": 0,
+        "exact": 300,
+        "rank_top1": 50,
+        "rank_top5": 90,
+    }
+    assert quality(r) > quality({**r, "rank_top1": 60, "exact": 299})
+    assert quality(r) > quality(
+        {**r, "false_complete_rate": 0.005, "wrong": 1, "exact": 301}
+    )
+    for rate in [None, 0.011]:
+        with pytest.raises(ValueError, match="error budget"):
+            quality({**r, "false_complete_rate": rate})
+
+
+def test_frozen_models_and_seal(tmp_path, backward):
+    from pathlib import Path
+
+    from phase4.evaluate import verify_freeze
+    from phase4.reader import predict
+
+    root = Path(__file__).parent / "results/phase4"
+    verify_freeze(root, root / "models")
+    g = graph(backward[0].read_bytes())
+    for method in ["gnn", "mlp", "boost"]:
+        values = predict(g, method, root / "models")
+        assert len(values) == g["edges"].shape[1] and np.isfinite(values).all()
+    (tmp_path / "seal.json").write_text("{}")
+    with pytest.raises(ValueError, match="Fresh manifest"):
+        verify_freeze(tmp_path, root / "models")
+    (tmp_path / "freeze.json").write_bytes((root / "freeze.json").read_bytes())
+    models = tmp_path / "models"
+    models.mkdir()
+    (models / "gnn42.npz").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="checkpoints"):
+        verify_freeze(root, models)
