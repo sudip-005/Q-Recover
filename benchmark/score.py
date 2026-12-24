@@ -1,0 +1,213 @@
+"""Post-run scoring. This module alone needs both answers and exported bytes."""
+
+import argparse
+import json
+from collections import Counter
+from hashlib import sha256
+from pathlib import Path
+from xml.etree import ElementTree
+
+from .volume import BLOCK
+
+
+def photorec(folder):
+    """Clip PhotoRec's cluster-rounded DFXML extents to the actual file length."""
+    xml = ElementTree.parse(folder / "report.xml")
+    reported = set()
+    for obj in xml.findall("fileobject"):
+        name = obj.findtext("filename")
+        if Path(name).name != name or name in reported:
+            raise ValueError("Unexpected PhotoRec name")
+        reported.add(name)
+        size = int(obj.findtext("filesize"))
+        extents = []
+        for run in obj.findall("byte_runs/byte_run"):
+            offset = int(run.get("offset"))
+            if offset != sum(n for _, n in extents):
+                raise ValueError("Discontinuous PhotoRec output")
+            extents.append(
+                [int(run.get("img_offset")), min(size - offset, int(run.get("len")))]
+            )
+        yield {
+            "name": name,
+            "header": extents[0][0],
+            "status": "complete",
+            "extents": extents,
+        }
+    if {p.name for p in folder.iterdir()} - {"report.xml"} != reported:
+        raise ValueError("Unreported PhotoRec output")
+
+
+def joins(row, missing):
+    """Adjacent logical runs with both ends present, including unreachable suffixes."""
+    start = row[0]
+    for i in range(1, len(row)):
+        if row[i] != row[i - 1] + 1:
+            if i not in missing and i - 1 not in missing:
+                yield start * BLOCK, row[i] * BLOCK
+            start = row[i]
+
+
+def verify_copy(raw, item, data):
+    cursor = 0
+    for offset, count in item["extents"]:
+        if offset < 0 or count <= 0 or offset + count > len(raw):
+            raise ValueError("Out-of-bounds source extent")
+        if data[cursor : cursor + count] != raw[offset : offset + count]:
+            raise ValueError("Source offset does not reproduce exported bytes")
+        cursor += count
+    if cursor != len(data) or item["extents"][0][0] != item["header"]:
+        raise ValueError("Invalid provenance")
+
+
+def score_outputs(raw, folder, records, targets, incomplete):
+    records = list(records)
+    names = [r["name"] for r in records if r["status"] != "rejected"]
+    if len(set(names)) != len(names) or set(names) != {
+        p.name for p in folder.iterdir()
+    } - {"report.json", "report.xml"}:
+        raise ValueError("Mismatched export inventory")
+    counts = Counter()
+    exact, claims = set(), set()
+    for item in records:
+        position = item["header"]
+        if item["status"] == "rejected":
+            counts["rejected"] += 1
+            continue
+        data = (folder / item["name"]).read_bytes()
+        verify_copy(raw, item, data)
+        original = targets.get(position)
+        if item["status"] == "partial":
+            counts["partial"] += 1
+            if original is not None and original.startswith(data):
+                counts["verified_prefix_bytes"] += len(data)
+            continue
+        counts["claims"] += 1
+        if original is not None:
+            claims.add(position)
+        if not incomplete and data == original:
+            exact.add(position)
+        else:
+            counts["wrong"] += 1
+    counts.update(exact=len(exact), coverage=len(claims))
+    return counts
+
+
+def ratio(a, b):
+    return round(a / b, 6) if b else None
+
+
+def summarize(c):
+    d = {
+        key: c[key]
+        for key in ("images", "targets", "eligible", "headers", "joins", "in_pool")
+    }
+    d["surviving_bytes"] = c["surviving_bytes"]
+    d["shortlist_recall"] = ratio(c["in_pool"], c["joins"])
+    d["retry_pool_hits"] = c["retry_pool_hits"]
+    d["retry_pool_recall"] = ratio(c["retry_pool_hits"], c["joins"])
+    d["headers_retried"] = c["headers_retried"]
+    for engine in ("baseline", "photorec"):
+        e = {
+            key: c[engine + "_" + key]
+            for key in (
+                "exact",
+                "claims",
+                "wrong",
+                "partial",
+                "verified_prefix_bytes",
+                "coverage",
+                "rejected",
+            )
+        }
+        e.update(
+            exact_rate=ratio(e["exact"], c["eligible"]),
+            all_target_rate=ratio(e["exact"], c["targets"]),
+            false_complete_rate=ratio(e["wrong"], e["claims"]),
+            seconds=round(c[engine + "_seconds"], 3),
+            seconds_per_gib=ratio(c[engine + "_seconds"] * 1024**3, c["volume_bytes"]),
+            exact_per_minute=ratio(e["exact"] * 60, c[engine + "_seconds"]),
+        )
+        d[engine] = e
+    return d
+
+
+def evaluate(root, out, split):
+    keys = root / "private"
+    groups = json.loads((keys / "manifest.json").read_text())["groups"]
+    totals = {"all": Counter()}
+    expected = set()
+    for group in groups:
+        if group["split"] != split:
+            continue
+        photos = []
+        for p in group["photos"]:
+            data = (keys / (p["sha256"] + ".jpg")).read_bytes()
+            if sha256(data).hexdigest() != p["sha256"]:
+                raise ValueError("Original mismatch")
+            photos.append(data)
+        for entry in group["images"]:
+            name, case = entry["name"], entry["case"]
+            expected.add(Path(name).stem)
+            dest = out / Path(name).stem
+            q = dest / "qrecover"
+            pr = dest / "photorec" / "pr.1"
+            raw = (root / "inputs" / split / name).read_bytes()
+            report = json.loads((q / "report.json").read_text())
+            if (
+                not sha256(raw).hexdigest()
+                == entry["image_sha256"]
+                == report["source_sha256"]
+            ):
+                raise ValueError("Mismatched source")
+            if report["block"] != BLOCK:
+                raise ValueError("Wrong block size")
+            targets = {
+                row[0] * BLOCK: data
+                for row, data in zip(entry["clusters"], photos, strict=True)
+            }
+            incomplete = any(entry["missing"])
+            c = Counter(
+                images=1,
+                volume_bytes=len(raw),
+                surviving_bytes=sum(
+                    len(data) - len(missing) * BLOCK
+                    for data, missing in zip(photos, entry["missing"], strict=True)
+                ),
+                targets=len(targets),
+                eligible=0 if incomplete else len(targets),
+            )
+            c["headers"] = len(set(targets) & {r["header"] for r in report["outputs"]})
+            # Count both precomputed pools over the same true pairs, regardless
+            # of which paths actually needed or reached the retry.
+            retry_pool = report.get("retry_pool", report["pool"])
+            c["headers_retried"] = len(report.get("retried", []))
+            for row, missing in zip(entry["clusters"], entry["missing"], strict=True):
+                for a, b in joins(row, missing):
+                    c["joins"] += 1
+                    c["in_pool"] += b in report["pool"].get(str(a), [])
+                    c["retry_pool_hits"] += b in retry_pool.get(str(a), [])
+            times = json.loads((dest / "timings.json").read_text())
+            pr_records = list(photorec(pr))
+            (dest / "photorec.json").write_text(json.dumps(pr_records) + "\n")
+            for engine, folder, records in (
+                ("baseline", q, report["outputs"]),
+                ("photorec", pr, pr_records),
+            ):
+                scores = score_outputs(raw, folder, records, targets, incomplete)
+                c.update({engine + "_" + k: v for k, v in scores.items()})
+                c[engine + "_seconds"] = times[engine]
+            totals.setdefault(case, Counter()).update(c)
+            totals["all"].update(c)
+    if not expected or expected != {p.name for p in out.iterdir() if p.is_dir()}:
+        raise ValueError("Incomplete or mixed benchmark output")
+    return {case: summarize(c) for case, c in totals.items()}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("pilot", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--split", choices=("train", "validation"), default="train")
+    args = parser.parse_args()
+    print(json.dumps(evaluate(args.pilot, args.output, args.split), indent=2))

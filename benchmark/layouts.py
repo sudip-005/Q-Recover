@@ -28,6 +28,15 @@ def layout(case, lengths, bits, seed):
     sequence = [(i, j) for i in order for j in range(k)]
     if case == "interleaved":
         sequence = [(i, j) for j in range(k) for i in order]
+    elif case == "shuffled":
+        # An extra stress test outside the seven fixed pilot layouts.
+        for i, row in enumerate(files):
+            cuts = [0, *sorted(rng.sample(range(1, len(row)), k - 1)), len(row)]
+            runs[i] = [range(cuts[j], cuts[j + 1]) for j in range(k)]
+        sequence = []
+        for j in range(k):
+            rng.shuffle(order)
+            sequence.extend((i, j) for i in order)
     elif case == "reordered":
         sequence = [(i, j) for i in order for j in (0, 2, 1, 3)]
     cursor = 1

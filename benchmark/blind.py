@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 
-def reader(image, forbidden):
+def sandbox(image, forbidden):
     runtime = {Path("/usr"), Path(sys.prefix), Path(sys.base_prefix)}
     if any(
         key.resolve().is_relative_to(d.resolve()) for d in runtime for key in forbidden
@@ -40,8 +40,14 @@ def reader(image, forbidden):
         "--ro-bind",
         str(here.parent / "recover.py"),
         "/recover.py",
+    ]
+    return command
+
+
+def reader(image, forbidden):
+    command = sandbox(image, forbidden) + [
         "--ro-bind",
-        str(here / "probe.py"),
+        str(Path(__file__).with_name("probe.py")),
         "/probe.py",
         sys.executable,
         "-B",
