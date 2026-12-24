@@ -1,0 +1,963 @@
+{
+  "initial": {
+    "train": {
+      "index_sha256": "21e9d2750f480bcc83fa5cdbd474bbe32ab34fcbc0292b1cb18120709ea5af1c",
+      "volumes": 146,
+      "groups": 20,
+      "by_source_and_case": {
+        "flowers/two": {
+          "targets": 210,
+          "lost_header": 0,
+          "joins": 210,
+          "initial": 203,
+          "available": 210,
+          "images": 14,
+          "nodes": 427,
+          "actions": 6820
+        },
+        "flowers/four": {
+          "targets": 210,
+          "lost_header": 0,
+          "joins": 630,
+          "initial": 613,
+          "available": 630,
+          "images": 14,
+          "nodes": 858,
+          "actions": 39934
+        },
+        "flowers/eight": {
+          "targets": 210,
+          "lost_header": 0,
+          "joins": 1470,
+          "initial": 1417,
+          "available": 1470,
+          "images": 14,
+          "nodes": 1702,
+          "actions": 181590
+        },
+        "flowers/reordered": {
+          "targets": 210,
+          "lost_header": 0,
+          "joins": 630,
+          "initial": 613,
+          "available": 630,
+          "images": 14,
+          "nodes": 858,
+          "actions": 39934
+        },
+        "flowers/interleaved": {
+          "targets": 210,
+          "lost_header": 0,
+          "joins": 630,
+          "initial": 613,
+          "available": 630,
+          "images": 14,
+          "nodes": 858,
+          "actions": 39934
+        },
+        "flowers/missing": {
+          "targets": 210,
+          "lost_header": 0,
+          "joins": 210,
+          "initial": 203,
+          "available": 210,
+          "images": 14,
+          "nodes": 636,
+          "actions": 19556
+        },
+        "flowers/ordinary": {
+          "targets": 210,
+          "lost_header": 0,
+          "images": 14,
+          "nodes": 210,
+          "actions": 210
+        },
+        "pets/clean": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 90,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "pets/single_gap": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 90,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "pets/mixed_gaps": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 90,
+          "available": 90,
+          "images": 3,
+          "nodes": 122,
+          "actions": 3732
+        },
+        "pets/shuffled": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 85,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "pets/sector": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 59,
+          "initial": 35,
+          "available": 54,
+          "miss_join": 5,
+          "images": 3,
+          "nodes": 144,
+          "actions": 5456
+        },
+        "pets/cluster": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 59,
+          "initial": 30,
+          "available": 59,
+          "images": 3,
+          "nodes": 119,
+          "actions": 3561
+        },
+        "pets/churn": {
+          "targets": 30,
+          "lost_header": 15,
+          "joins": 12,
+          "initial": 11,
+          "available": 12,
+          "images": 3,
+          "nodes": 38,
+          "actions": 304
+        },
+        "pets/scatter": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 49,
+          "available": 90,
+          "images": 3,
+          "nodes": 144,
+          "actions": 5496
+        },
+        "imagenette/clean": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 90,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "imagenette/single_gap": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 90,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "imagenette/mixed_gaps": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 90,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "imagenette/shuffled": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 84,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "imagenette/sector": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 48,
+          "initial": 34,
+          "available": 44,
+          "miss_join": 4,
+          "images": 3,
+          "nodes": 134,
+          "actions": 4668
+        },
+        "imagenette/cluster": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 48,
+          "initial": 30,
+          "available": 48,
+          "images": 3,
+          "nodes": 108,
+          "actions": 2862
+        },
+        "imagenette/churn": {
+          "targets": 30,
+          "lost_header": 16,
+          "images": 3,
+          "nodes": 21,
+          "actions": 65,
+          "joins": 1,
+          "initial": 0,
+          "available": 1
+        },
+        "imagenette/scatter": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 57,
+          "available": 90,
+          "images": 3,
+          "nodes": 138,
+          "actions": 4982
+        }
+      }
+    },
+    "validation": {
+      "index_sha256": "bb32cb485ebb18deb1065e8809e85fc5aad31cc1cb5acdfaf3b7736ef473417d",
+      "volumes": 37,
+      "groups": 5,
+      "by_source_and_case": {
+        "flowers/two": {
+          "targets": 45,
+          "lost_header": 0,
+          "joins": 45,
+          "initial": 44,
+          "available": 45,
+          "images": 3,
+          "nodes": 91,
+          "actions": 1439
+        },
+        "flowers/four": {
+          "targets": 45,
+          "lost_header": 0,
+          "joins": 135,
+          "initial": 133,
+          "available": 135,
+          "images": 3,
+          "nodes": 184,
+          "actions": 8565
+        },
+        "flowers/eight": {
+          "targets": 45,
+          "lost_header": 0,
+          "joins": 315,
+          "initial": 300,
+          "available": 315,
+          "images": 3,
+          "nodes": 365,
+          "actions": 38969
+        },
+        "flowers/reordered": {
+          "targets": 45,
+          "lost_header": 0,
+          "joins": 135,
+          "initial": 133,
+          "available": 135,
+          "images": 3,
+          "nodes": 184,
+          "actions": 8565
+        },
+        "flowers/interleaved": {
+          "targets": 45,
+          "lost_header": 0,
+          "joins": 135,
+          "initial": 133,
+          "available": 135,
+          "images": 3,
+          "nodes": 184,
+          "actions": 8565
+        },
+        "flowers/missing": {
+          "targets": 45,
+          "lost_header": 0,
+          "joins": 45,
+          "initial": 44,
+          "available": 45,
+          "images": 3,
+          "nodes": 136,
+          "actions": 4169
+        },
+        "flowers/ordinary": {
+          "targets": 45,
+          "lost_header": 0,
+          "images": 3,
+          "nodes": 45,
+          "actions": 45
+        },
+        "pets/clean": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "pets/single_gap": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "pets/mixed_gaps": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "pets/shuffled": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "pets/sector": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 20,
+          "initial": 11,
+          "available": 19,
+          "miss_join": 1,
+          "images": 1,
+          "nodes": 49,
+          "actions": 1903
+        },
+        "pets/cluster": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 20,
+          "initial": 10,
+          "available": 20,
+          "images": 1,
+          "nodes": 41,
+          "actions": 1279
+        },
+        "pets/churn": {
+          "targets": 10,
+          "lost_header": 5,
+          "joins": 4,
+          "initial": 4,
+          "available": 4,
+          "images": 1,
+          "nodes": 13,
+          "actions": 103
+        },
+        "pets/scatter": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 18,
+          "available": 30,
+          "images": 1,
+          "nodes": 52,
+          "actions": 2174
+        },
+        "imagenette/clean": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "imagenette/single_gap": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "imagenette/mixed_gaps": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 41,
+          "actions": 1279
+        },
+        "imagenette/shuffled": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "imagenette/sector": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 18,
+          "initial": 10,
+          "available": 18,
+          "images": 1,
+          "nodes": 48,
+          "actions": 1818
+        },
+        "imagenette/cluster": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 18,
+          "initial": 10,
+          "available": 18,
+          "images": 1,
+          "nodes": 38,
+          "actions": 1074
+        },
+        "imagenette/churn": {
+          "targets": 10,
+          "lost_header": 5,
+          "images": 1,
+          "nodes": 9,
+          "actions": 41
+        },
+        "imagenette/scatter": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 16,
+          "available": 30,
+          "images": 1,
+          "nodes": 46,
+          "actions": 1656
+        }
+      }
+    }
+  },
+  "expanded": {
+    "train": {
+      "index_sha256": "01c8af8babe71a4497da95437faf4569fbd64ca8361f9613b15231f9755ae86a",
+      "volumes": 242,
+      "groups": 52,
+      "by_source_and_case": {
+        "flowers/two": {
+          "targets": 210,
+          "lost_header": 0,
+          "joins": 210,
+          "initial": 203,
+          "available": 210,
+          "images": 14,
+          "nodes": 427,
+          "actions": 6820
+        },
+        "flowers/four": {
+          "targets": 210,
+          "lost_header": 0,
+          "joins": 630,
+          "initial": 613,
+          "available": 630,
+          "images": 14,
+          "nodes": 858,
+          "actions": 39934
+        },
+        "flowers/eight": {
+          "targets": 210,
+          "lost_header": 0,
+          "joins": 1470,
+          "initial": 1417,
+          "available": 1470,
+          "images": 14,
+          "nodes": 1702,
+          "actions": 181590
+        },
+        "flowers/reordered": {
+          "targets": 210,
+          "lost_header": 0,
+          "joins": 630,
+          "initial": 613,
+          "available": 630,
+          "images": 14,
+          "nodes": 858,
+          "actions": 39934
+        },
+        "flowers/interleaved": {
+          "targets": 210,
+          "lost_header": 0,
+          "joins": 630,
+          "initial": 613,
+          "available": 630,
+          "images": 14,
+          "nodes": 858,
+          "actions": 39934
+        },
+        "flowers/missing": {
+          "targets": 210,
+          "lost_header": 0,
+          "joins": 210,
+          "initial": 203,
+          "available": 210,
+          "images": 14,
+          "nodes": 636,
+          "actions": 19556
+        },
+        "flowers/ordinary": {
+          "targets": 210,
+          "lost_header": 0,
+          "images": 14,
+          "nodes": 210,
+          "actions": 210
+        },
+        "pets/clean": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 90,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "pets/single_gap": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 90,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "pets/mixed_gaps": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 90,
+          "available": 90,
+          "images": 3,
+          "nodes": 122,
+          "actions": 3732
+        },
+        "pets/shuffled": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 85,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "pets/sector": {
+          "targets": 190,
+          "lost_header": 0,
+          "joins": 372,
+          "initial": 217,
+          "available": 343,
+          "miss_join": 29,
+          "images": 19,
+          "nodes": 916,
+          "actions": 34926
+        },
+        "pets/cluster": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 59,
+          "initial": 30,
+          "available": 59,
+          "images": 3,
+          "nodes": 119,
+          "actions": 3561
+        },
+        "pets/churn": {
+          "targets": 30,
+          "lost_header": 15,
+          "joins": 12,
+          "initial": 11,
+          "available": 12,
+          "images": 3,
+          "nodes": 38,
+          "actions": 304
+        },
+        "pets/scatter": {
+          "targets": 190,
+          "lost_header": 0,
+          "joins": 570,
+          "initial": 343,
+          "available": 570,
+          "images": 19,
+          "nodes": 921,
+          "actions": 35595
+        },
+        "imagenette/clean": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 90,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "imagenette/single_gap": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 90,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "imagenette/mixed_gaps": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 90,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "imagenette/shuffled": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 90,
+          "initial": 84,
+          "available": 90,
+          "images": 3,
+          "nodes": 120,
+          "actions": 3630
+        },
+        "imagenette/sector": {
+          "targets": 190,
+          "lost_header": 0,
+          "joins": 316,
+          "initial": 214,
+          "available": 293,
+          "miss_join": 23,
+          "images": 19,
+          "nodes": 864,
+          "actions": 30732
+        },
+        "imagenette/cluster": {
+          "targets": 30,
+          "lost_header": 0,
+          "joins": 48,
+          "initial": 30,
+          "available": 48,
+          "images": 3,
+          "nodes": 108,
+          "actions": 2862
+        },
+        "imagenette/churn": {
+          "targets": 30,
+          "lost_header": 16,
+          "images": 3,
+          "nodes": 21,
+          "actions": 65,
+          "joins": 1,
+          "initial": 0,
+          "available": 1
+        },
+        "imagenette/scatter": {
+          "targets": 190,
+          "lost_header": 0,
+          "joins": 570,
+          "initial": 341,
+          "available": 566,
+          "images": 19,
+          "nodes": 887,
+          "actions": 32621,
+          "miss_join": 4
+        },
+        "pets/mixed_shuffle": {
+          "targets": 160,
+          "lost_header": 0,
+          "joins": 480,
+          "initial": 452,
+          "available": 480,
+          "images": 16,
+          "nodes": 657,
+          "actions": 20563
+        },
+        "imagenette/mixed_shuffle": {
+          "targets": 160,
+          "lost_header": 0,
+          "joins": 480,
+          "initial": 456,
+          "available": 480,
+          "images": 16,
+          "nodes": 647,
+          "actions": 19813
+        }
+      }
+    },
+    "validation": {
+      "index_sha256": "bb32cb485ebb18deb1065e8809e85fc5aad31cc1cb5acdfaf3b7736ef473417d",
+      "volumes": 37,
+      "groups": 5,
+      "by_source_and_case": {
+        "flowers/two": {
+          "targets": 45,
+          "lost_header": 0,
+          "joins": 45,
+          "initial": 44,
+          "available": 45,
+          "images": 3,
+          "nodes": 91,
+          "actions": 1439
+        },
+        "flowers/four": {
+          "targets": 45,
+          "lost_header": 0,
+          "joins": 135,
+          "initial": 133,
+          "available": 135,
+          "images": 3,
+          "nodes": 184,
+          "actions": 8565
+        },
+        "flowers/eight": {
+          "targets": 45,
+          "lost_header": 0,
+          "joins": 315,
+          "initial": 300,
+          "available": 315,
+          "images": 3,
+          "nodes": 365,
+          "actions": 38969
+        },
+        "flowers/reordered": {
+          "targets": 45,
+          "lost_header": 0,
+          "joins": 135,
+          "initial": 133,
+          "available": 135,
+          "images": 3,
+          "nodes": 184,
+          "actions": 8565
+        },
+        "flowers/interleaved": {
+          "targets": 45,
+          "lost_header": 0,
+          "joins": 135,
+          "initial": 133,
+          "available": 135,
+          "images": 3,
+          "nodes": 184,
+          "actions": 8565
+        },
+        "flowers/missing": {
+          "targets": 45,
+          "lost_header": 0,
+          "joins": 45,
+          "initial": 44,
+          "available": 45,
+          "images": 3,
+          "nodes": 136,
+          "actions": 4169
+        },
+        "flowers/ordinary": {
+          "targets": 45,
+          "lost_header": 0,
+          "images": 3,
+          "nodes": 45,
+          "actions": 45
+        },
+        "pets/clean": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "pets/single_gap": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "pets/mixed_gaps": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "pets/shuffled": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "pets/sector": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 20,
+          "initial": 11,
+          "available": 19,
+          "miss_join": 1,
+          "images": 1,
+          "nodes": 49,
+          "actions": 1903
+        },
+        "pets/cluster": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 20,
+          "initial": 10,
+          "available": 20,
+          "images": 1,
+          "nodes": 41,
+          "actions": 1279
+        },
+        "pets/churn": {
+          "targets": 10,
+          "lost_header": 5,
+          "joins": 4,
+          "initial": 4,
+          "available": 4,
+          "images": 1,
+          "nodes": 13,
+          "actions": 103
+        },
+        "pets/scatter": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 18,
+          "available": 30,
+          "images": 1,
+          "nodes": 52,
+          "actions": 2174
+        },
+        "imagenette/clean": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "imagenette/single_gap": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "imagenette/mixed_gaps": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 41,
+          "actions": 1279
+        },
+        "imagenette/shuffled": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 30,
+          "available": 30,
+          "images": 1,
+          "nodes": 40,
+          "actions": 1210
+        },
+        "imagenette/sector": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 18,
+          "initial": 10,
+          "available": 18,
+          "images": 1,
+          "nodes": 48,
+          "actions": 1818
+        },
+        "imagenette/cluster": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 18,
+          "initial": 10,
+          "available": 18,
+          "images": 1,
+          "nodes": 38,
+          "actions": 1074
+        },
+        "imagenette/churn": {
+          "targets": 10,
+          "lost_header": 5,
+          "images": 1,
+          "nodes": 9,
+          "actions": 41
+        },
+        "imagenette/scatter": {
+          "targets": 10,
+          "lost_header": 0,
+          "joins": 30,
+          "initial": 16,
+          "available": 30,
+          "images": 1,
+          "nodes": 46,
+          "actions": 1656
+        }
+      }
+    }
+  }
+}
