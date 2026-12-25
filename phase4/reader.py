@@ -143,6 +143,14 @@ def search(raw, g, values, folder, *, cache=None):
                     claimed.update(blocks[i])
         if len(results) == before:
             break
+    records = export(
+        results, headers, probs, blocks, chunks, inspect, claimed, spans, folder
+    )
+    return records, len(memo) - initial_calls
+
+
+def export(results, headers, probs, blocks, chunks, inspect, claimed, spans, folder):
+    """Shared Phase 4.2 acceptance checks and byte-for-byte export."""
     flags = withheld(results, headers, probs, blocks, chunks, inspect)
     for head in flags:
         path, _ = results.pop(head)
@@ -181,7 +189,7 @@ def search(raw, g, values, folder, *, cache=None):
                 **diagnostic,
             }
         )
-    return records, len(memo) - initial_calls
+    return records
 
 
 def recover(image, out, method, models):
