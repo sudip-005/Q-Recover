@@ -13,6 +13,7 @@ import numpy as np
 
 from baseline import carve as jpeg
 
+from .acceptance import withheld
 from .graph import BLOCK, graph, read_volume
 from .scoring import METHODS, score
 
@@ -142,13 +143,23 @@ def search(raw, g, values, folder, *, cache=None):
                     claimed.update(blocks[i])
         if len(results) == before:
             break
+    flags = withheld(results, headers, probs, blocks, chunks, inspect)
+    for head in flags:
+        path, _ = results.pop(head)
+        for node in path:
+            claimed.difference_update(blocks[node])
     records = []
     for head in headers:
+        diagnostic = flags.get(head, {})
         path, size = results.get(head, ((headers[head][0],), 0))
         if not size and (
-            head in claimed or inspect((path[0],), chunks[path[0]])[0] < 0
+            diagnostic.get("metadata_offset", BLOCK) < BLOCK
+            or head in claimed
+            or inspect((path[0],), chunks[path[0]])[0] < 0
         ):
-            records.append({"header": head, "status": "rejected", "extents": []})
+            records.append(
+                {"header": head, "status": "rejected", "extents": [], **diagnostic}
+            )
             continue
         count = size or BLOCK
         extents = []
@@ -167,6 +178,7 @@ def search(raw, g, values, folder, *, cache=None):
                 "status": "complete" if size else "partial",
                 "name": name,
                 "extents": extents,
+                **diagnostic,
             }
         )
     return records, len(memo) - initial_calls
