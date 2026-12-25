@@ -74,6 +74,16 @@ def estimate(model, x):
 
 
 def choose_cut(prob, y, groups):
+    prob, y, groups = map(np.asarray, (prob, y, groups))
+    if (
+        prob.ndim != 1
+        or prob.shape != y.shape
+        or prob.shape != groups.shape
+        or not np.isfinite(prob).all()
+        or np.any((prob < 0) | (prob > 1))
+        or not np.isin(y, [0, 1]).all()
+    ):
+        raise ValueError("Invalid validation labels, scores or groups")
     stats = []
     selected = None
     for cut in CUTS:

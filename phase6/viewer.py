@@ -26,6 +26,16 @@ def render(report, folder, *, standalone_demo=None):
                     row["preview"] = uri(stream.getvalue(), "image/jpeg")
             if standalone_demo:
                 row["download"] = uri(path.read_bytes(), "application/octet-stream")
+        if standalone_demo and "parts" in r:
+            row["parts"] = [
+                dict(
+                    part,
+                    download=uri(
+                        (folder / part["name"]).read_bytes(), "application/octet-stream"
+                    ),
+                )
+                for part in r["parts"]
+            ]
         rows.append(row)
     info = dict(report, outputs=rows, demo=bool(standalone_demo))
     if standalone_demo:

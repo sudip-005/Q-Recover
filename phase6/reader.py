@@ -1,7 +1,6 @@
 """Review JPEG recovery from one controlled NTFS image, entirely offline."""
 
 import argparse
-import hashlib
 import io
 import json
 import re
@@ -15,22 +14,23 @@ from dissect.ntfs import NTFS
 from benchmark.score import verify_copy
 from benchmark.volume import BLOCK, allocated
 from phase4.graph import read_volume
+from phase5.evidence import candidates
 from phase5.reader import MODELS
 
+from .catalog import MAX_INDEX, Catalog, bounded, salvage, sha
+from .metadata import locate, suspect_clusters
 from .model import accepted, estimate, matrix
 from .observe import observe
 from .runtime import MODEL_SHA, load_model
+from .screen import screen
 from .viewer import render
+from .warning import warning_limit
 
 SUFFIX = {"complete": ".jpg", "partial": ".partial", "review": ".candidate"}
 
 
-def sha(data):
-    return hashlib.sha256(data).hexdigest()
-
-
 def inventory(path):
-    blob = path.read_bytes()
+    blob = bounded(path, MAX_INDEX)
     lines = blob.decode("ascii").splitlines()
     if not lines or any(not re.fullmatch("[0-9a-fA-F]{64}", s) for s in lines):
         raise ValueError("Provide one SHA-256 digest per line, without filenames")
@@ -38,7 +38,9 @@ def inventory(path):
 
 
 def check_bytes(raw, bits, record, data, used):
-    if not record["extents"]:
+    if not record["extents"] or any(
+        type(k) is not int for pair in record["extents"] for k in pair
+    ):
         raise ValueError("Missing source extents")
     verify_copy(raw, record, data)
     for start, size in record["extents"]:
@@ -64,11 +66,33 @@ def decide(record, log, model, known, data):
             raise ValueError("Rejected output has data")
         return row
     checksum = sha(data)
+    indexed = isinstance(known, Catalog)
+    if indexed:
+        kind, gaps = known.match(data, partial=record["status"] == "partial")
+        row["index_result"] = kind
+        if record["status"] == "partial" and kind != "prefix":
+            row.update(
+                status="rejected",
+                reason="unverified_prefix",
+                beam_reason=log["decision"],
+            )
+            return row
     if record["status"] == "complete":
         p = float(estimate(model, matrix([record["evidence"]]))[0])
         row.update(study_estimate=p, evidence=record["evidence"])
         if known is not None:
-            if checksum not in known:
+            if indexed and kind == "localized":
+                parts = salvage(data, record["extents"], h, gaps)
+                row.update(
+                    status="partial",
+                    reason="damaged_blocks",
+                    parts=parts,
+                    gaps=gaps,
+                    candidate_sha256=checksum,
+                    bytes=sum(p["bytes"] for p in parts),
+                )
+                return row
+            if (indexed and kind != "exact") or (not indexed and checksum not in known):
                 row.update(
                     status="rejected",
                     reason="inventory_mismatch",
@@ -93,10 +117,17 @@ def decide(record, log, model, known, data):
     return row
 
 
-def recover(image, out, known_sha256=None):
+def recover(image, out, known_sha256=None, *, block_index=None):
     start = time.perf_counter()
     model = load_model()
-    known, inventory_sha = inventory(known_sha256) if known_sha256 else (None, None)
+    limit = warning_limit()
+    if known_sha256 is not None and block_index is not None:
+        raise ValueError("Use one reference inventory")
+    if block_index is not None:
+        known = Catalog(bounded(block_index, MAX_INDEX))
+        inventory_sha = known.digest
+    else:
+        known, inventory_sha = inventory(known_sha256) if known_sha256 else (None, None)
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
     with TemporaryDirectory(dir=out) as tmp:
         work = Path(tmp)
@@ -109,9 +140,19 @@ def recover(image, out, known_sha256=None):
         raw = read_volume(image)
         if sha(raw) != beam["source_sha256"]:
             raise ValueError("Source changed during recovery")
+        validated = dict(candidates(beam))
         bits = NTFS(io.BytesIO(raw)).mft.get("$Bitmap").open().read()
         logs = {log["header"]: log for log in beam.pop("search")}
+        # Reserve every beam claim in advance, including later headers.
+        reserved = {
+            i
+            for r in beam["outputs"]
+            for a, n in r["extents"]
+            for i in range(a // BLOCK, (a + n - 1) // BLOCK + 1)
+        }
+        reserved.update(h // BLOCK for h in logs)
         used = set()
+        final_used = set()
         outputs = []
         for r in beam.pop("outputs"):
             h = r["header"]
@@ -123,7 +164,55 @@ def recover(image, out, known_sha256=None):
                     raise ValueError("Unexpected beam filename")
                 payload = (folder / name).read_bytes()
                 check_bytes(raw, bits, r, payload, used)
+            if r["status"] == "complete" and (
+                validated[h]["candidate_bytes"] != len(payload)
+                or validated[h]["candidate_runs"] != len(r["extents"])
+            ):
+                raise ValueError("Candidate disagrees with search evidence")
             row = decide(r, log, model, known, payload)
+            if r["status"] == "complete" and row["status"] in ("review", "rejected"):
+                suspect = suspect_clusters(payload, r["extents"])
+                if suspect:
+                    row["suspect_metadata_offsets"] = suspect
+                    if isinstance(known, Catalog):
+                        replacement = locate(
+                            payload, r, suspect, known, raw, bits, reserved
+                        )
+                        if replacement is not None:
+                            extents, payload = replacement
+                            row = decide(
+                                dict(r, extents=extents), log, model, known, payload
+                            )
+                            row.update(
+                                reason="indexed_metadata",
+                                beam_extents=r["extents"],
+                                replaced_offsets=suspect,
+                            )
+                            for a, n in extents:
+                                reserved.update(
+                                    range(a // BLOCK, (a + n - 1) // BLOCK + 1)
+                                )
+            if row["status"] == "review":
+                visual = screen(payload)
+                value = visual["score"]
+                row["warning"] = value is not None and value > limit
+                row["visual_check"] = visual
+                if row["warning"]:
+                    row["reason"] = "visual_anomaly"
+                if row.get("suspect_metadata_offsets"):
+                    row.update(warning=True, reason="metadata_anomaly")
+            if "name" in row:
+                check_bytes(raw, bits, row, payload, final_used)
+            for part in row.get("parts", []):
+                a, n = part["file_offset"], part["bytes"]
+                data = payload[a : a + n]
+                verify_copy(
+                    raw,
+                    {"header": part["extents"][0][0], "extents": part["extents"]},
+                    data,
+                )
+                with (stage / part["name"]).open("xb") as f:
+                    f.write(data)
             row["beam"] = log
             for k in ("other_header", "contested_offset", "metadata_offset"):
                 if k in r:
@@ -134,7 +223,14 @@ def recover(image, out, known_sha256=None):
             outputs.append(row)
         counts = Counter(r["status"] for r in outputs)
         report = {
-            "schema": "phase6-review-v1",
+            "schema": "phase6-review-v2",
+            "warning_cutoff": limit,
+            "warnings": sum(r.get("warning", False) for r in outputs),
+            "reference_mode": "blocks"
+            if block_index
+            else "digest"
+            if known_sha256
+            else "none",
             "source_sha256": beam.pop("source_sha256"),
             "source_bytes": len(raw),
             "beam": beam,
@@ -160,7 +256,13 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image", type=Path)
     p.add_argument("out", type=Path)
-    p.add_argument(
+    group = p.add_mutually_exclusive_group()
+    group.add_argument(
+        "--block-index",
+        type=Path,
+        help="Trusted original block index generated by phase6.catalog",
+    )
+    group.add_argument(
         "--known-sha256", type=Path, help="Trusted list of original SHA-256 digests"
     )
     a = p.parse_args()

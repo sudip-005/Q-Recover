@@ -2,6 +2,10 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
+**Phase 6.1 silent corruption audit.** With a trusted pre-loss block index, the reader isolated all 190 incorrect candidates on the new bit-damage workloads and preserved 99.20% of their bytes as separate verified ranges. The visual warning alone caught only 6 of 190. Automatic acceptance remains disabled without independent verification. A separate metadata check now warns about suspect joins inside JPEG application segments.
+
+[Run the demo and reader](PHASE61.md) · [Results and limitations](results/phase61/README.md) · [Frozen protocol](results/phase61/PROTOCOL.md)
+
 **Phase 6 review and verification.** The reader reconstructed **508/539 intact files (94.25%)** on 160 unseen photos across 80 volumes. All 62 incorrect candidates came from deliberate single-bit damage. No confidence threshold qualified for automatic acceptance. The new offline viewer keeps candidates in review, saves partials separately and can verify complete files against trusted SHA-256 digests.
 
 [Try the demo](PHASE6.md#try-the-demonstration) · [Read one image](PHASE6.md#read-one-image) · [Study and limitations](results/phase6/README.md) · [Frozen protocol](results/phase6/PROTOCOL.md)

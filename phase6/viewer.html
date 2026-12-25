@@ -75,6 +75,10 @@ th,td{text-align:left;padding:9px 11px;border-bottom:1px solid #e1eae9}
 td{font:13px var(--mono)}
 td:last-child,th:last-child{text-align:right}
 th{font-weight:550;background:#f3f7f7;color:#526a6e}
+tr.omitted{color:#913c19;background:#fff2e4;cursor:default}
+.warn{color:#9e390d;font-size:12px;font-weight:670;display:block;margin-top:4px}
+.downloads{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.downloads a{margin:0 5px 4px 0}
 tr.selected{background:#e8f6f2}
 tbody tr{cursor:pointer}
 td button{color:var(--green);text-decoration:underline}
@@ -88,7 +92,7 @@ footer{margin:12px 0 24px;font-size:12px;color:var(--muted)}
 @media(max-width:715px){.grid{display:block}aside{margin-bottom:12px}#list{max-height:205px}.identity span{display:none}.pad{padding:15px}.intro{margin:14px 0}input{width:100%}.intro .btn{margin-top:6px;padding:6px 10px}nav button{padding:6px 9px}td,th{padding:8px 4px;font-size:11px}.entry{padding:10px 14px}.cap{padding:10px 14px}.preview{min-height:190px}.top{min-height:55px}.hero{gap:14px}}
 </style>
 <header><div class="top">
-<div class="identity"><svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true" fill="none" stroke="#61dfc1" stroke-width="5"><circle cx="18" cy="18" r="13" stroke-dasharray="69 13" transform="rotate(80 18 18)"/><path d="M18 18L35 35"/></svg>Q-Recover<span>Phase 6</span></div>
+<div class="identity"><svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true" fill="none" stroke="#61dfc1" stroke-width="5"><circle cx="18" cy="18" r="13" stroke-dasharray="69 13" transform="rotate(80 18 18)"/><path d="M18 18L35 35"/></svg>Q-Recover<span>Phase 6.1</span></div>
 <div id="mode">Offline review</div></div></header>
 <main>
 <div class="intro line"><div><h1>Recovery review</h1><p id="about"></p></div><a id="report" class="btn" download="report.json">Export report</a></div>
@@ -111,6 +115,11 @@ const node=(tag,parent,text,cls)=>{
 }
 const statuses={all:"All",complete:"Complete",review:"Review",partial:"Partial",rejected:"Rejected"}
 const reasons={
+ indexed_metadata:["Metadata verified from disk","The block index located a unique replacement for suspect metadata in unused source clusters. The complete JPEG matches the trusted digest."],
+ metadata_anomaly:["Suspect metadata join","A separate fragment inside a metadata segment looks like unrelated disk bytes. The displayed pixels cannot verify the metadata."],
+ visual_anomaly:["Possible corruption","The decoder finished, but a local discontinuity stood out. A natural edge can also trigger this warning. Compare against a trusted copy."],
+ damaged_blocks:["Damaged range isolated","Only ranges matching a unique indexed candidate were saved. The gap is omitted. Keep the separate files and the offset report together."],
+ unverified_prefix:["Prefix withheld","The surviving header cluster did not match a trusted prefix in the block index."],
  inventory_match:["Original bytes verified","The complete JPEG matches a trusted SHA-256 digest. Each byte was traced to the source below."],
  inventory_mismatch:["Checksum mismatch","The decoded file did not match any digest in the trusted inventory. The candidate was discarded."],
  no_validated_threshold:["Independent check needed","The JPEG decoded, but no threshold qualified on validation. Verify against a trusted original before using this file."],
@@ -128,9 +137,9 @@ const fmt=v=>v.toLocaleString("en-US")
 const size=v=>v>=1048576?(v/1048576).toFixed(1)+" MiB":(v/1024).toFixed(1)+" KiB"
 const label=(el,s)=>node("span",el,statuses[s],"label "+s)
 const nameOf=r=>r.name?r.name.split("/").pop():"Header "+hex(r.header)
-const data=study.outputs
+const data=study.outputs.slice().sort((a,b)=>Number(!!b.warning)-Number(!!a.warning))
 let tab="all",current=null,decimal=false
-$("about").textContent="NTFS  ·  "+size(study.source_bytes)+"  ·  "+(study.inventory_sha256?"Trusted SHA-256 list supplied":"Review only")+"  ·  "+data.length+" headers"
+$("about").textContent="NTFS  ·  "+size(study.source_bytes)+"  ·  "+(study.reference_mode==="blocks"?"Trusted block index":study.inventory_sha256?"Trusted SHA-256 list supplied":"Review only")+"  ·  "+data.length+" headers"+(study.warnings?"  ·  "+study.warnings+" warnings":"")
 if(study.demo)$("mode").textContent="Synthetic demo"
 $("report").href=study.json||"report.json"
 $("foot").textContent="Source SHA-256"
@@ -159,6 +168,7 @@ function draw(){
    node("span",info,hex(r.header),"number")
    label(info,r.status)
    node("small",info,r.bytes?"  "+size(r.bytes):"  No file")
+   if(r.warning)node("span",info,"Check for corruption","warn")
    entry.onclick=()=>{
      current=r
      for(const item of $("list").children)item.setAttribute("aria-current",entry===item)
@@ -190,21 +200,37 @@ function detail(){
   img.alt="Downscaled "+statuses[r.status].toLowerCase()+" JPEG preview";img.src=r.preview
  }else{
   const p=node("p",prev)
-  node("b",p,r.status==="partial"?"Partial bytes only":"No file exported")
-  p.append(r.status==="partial"?"Incomplete JPEG · Preview unavailable":"Rejected during verification")
+  node("b",p,r.parts?"Verified ranges":r.status==="partial"?"Partial bytes only":"No file exported")
+  p.append(r.parts?fmt(r.bytes)+" bytes retained · "+fmt(r.gaps[0][1])+" omitted":r.status==="partial"?"Incomplete JPEG · Preview unavailable":"Rejected during verification")
  }
  const article=node("article",hero)
  label(article,r.status)
  const why=reasons[r.reason]||["Recovery stopped",r.reason.split("_").join(" ")]
  node("h2",article,why[0])
- node("p",article,why[1]+(r.status==="partial"?" Only the first cluster was kept.":""))
+ node("p",article,why[1]+(r.status==="partial"&&!r.parts?(r.index_result==="prefix"?" The first cluster matches an indexed prefix.":" The saved first cluster is unverified."):""))
  const dl=node("dl",article)
  function field(name,val){node("dt",dl,name);node("dd",dl,val)}
  field("Bytes exported",fmt(r.bytes||0))
  field("Decoder",r.evidence?"Full decode passed":"No verified file")
  field("Prefix evaluations",fmt(r.beam.evaluations)+" / "+study.beam.limit)
  field("Runner-up gap",r.beam.margin==null?"Unavailable":r.beam.margin.toFixed(3))
- const extents=r.attempted_extents||r.extents
+ if(r.visual_check){
+   const v=r.visual_check
+   if(v.score==null)field("Visual screen","Unavailable")
+   else if(v.score>study.warning_cutoff)field("Inspect "+v.channel,v.check==="row"?"Row "+v.y:"Block ("+v.x+", "+v.y+")")
+   else field("Visual screen","No alert · Unverified")
+ }
+ if(r.parts){
+   const files=node("div",wrap,null,"downloads")
+   for(const [i,part] of r.parts.entries()){
+     const a=node("a",files,"Save range "+(i+1)+" · "+size(part.bytes),"btn")
+     a.download=part.name.split("/").pop()
+     a.href=part.download||part.name
+   }
+ }
+ if(r.suspect_metadata_offsets)field("Suspect clusters",r.suspect_metadata_offsets.length)
+ if(r.replaced_offsets)field("Replaced clusters",r.replaced_offsets.length)
+ const extents=r.parts?r.parts.reduce((a,p)=>a.concat(p.extents),[]):r.attempted_extents||r.extents
  if(extents.length){
   const map=node("div",wrap);map.id="map"
   const bar=node("div",map,null,"line")
@@ -224,7 +250,15 @@ function detail(){
    for(const col of ["Run","File offset","Disk offset","Bytes"])node("th",tr,col)
    const tbody=node("tbody",table)
    let cursor=0
+   function gap(){
+    if(!r.parts||cursor!==r.gaps[0][0])return
+    const line=node("tr",tbody,null,"omitted")
+    node("td",line,"Gap");node("td",line,offset(cursor));node("td",line,"Omitted")
+    node("td",line,fmt(r.gaps[0][1]))
+    cursor+=r.gaps[0][1]
+   }
    for(const [j,[start,len]] of extents.entries()){
+    gap()
     const mark=node("i",track)
     mark.style.left=(start/study.source_bytes*100)+"%"
     mark.style.width=(len/study.source_bytes*100)+"%"
@@ -238,7 +272,8 @@ function detail(){
       for(const m of track.children)m.classList.toggle("active",m===mark)
     }
    }
-   tbody.firstChild.click()
+   gap()
+   tbody.querySelector("button").click()
   }
   toggle.onclick=()=>{decimal=!decimal;ranges()}
   ranges()
@@ -248,6 +283,10 @@ function detail(){
  if(r.sha256||r.candidate_sha256){
    node("p",more,r.sha256?"Export SHA-256":"Discarded candidate SHA-256")
    node("code",more,r.sha256||r.candidate_sha256)
+ }
+ if(r.parts)for(const part of r.parts){
+    node("p",more,"Range at file offset "+fmt(part.file_offset)+" · SHA-256")
+    node("code",more,part.sha256)
  }
  if(r.beam.max_open_stop!=null&&r.beam.candidate_runs>1)node("p",more,"Highest stop probability on an open prefix · "+(100*r.beam.max_open_stop).toFixed(2)+"%")
  node("p",more,"The frozen model gives every full candidate the same study average of "+(100*study.study_base_rate).toFixed(2)+"%. This cannot measure the reliability of an individual file.")

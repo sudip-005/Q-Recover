@@ -1,5 +1,7 @@
 # Phase 6 | Review and verify recovery
 
+For the current reader, see [Phase 6.1 and the v2 report format](PHASE61.md). The original Phase 6 trial is preserved below.
+
 Use this experimental reader on a controlled, authorized, unmounted NTFS image that begins at byte zero. It reads a regular file and writes to a fresh private output directory. Keep the output on a separate disk from any source being recovered.
 
 **Default behavior** — A decodable candidate stays in review. The [Phase 6 trial](results/phase6/README.md) found that a JPEG can decode successfully after a single bit changes. A matching digest from a trusted prior inventory can establish byte identity. A preview alone cannot.

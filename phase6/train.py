@@ -40,6 +40,30 @@ def read(folder, arm, seal):
             raise ValueError("Unexpected group or repeated case")
         expected.remove(key)
         c = row["counts"]
+        for field in ("image", "graph"):
+            if not re.fullmatch("[0-9a-f]{64}", row[field]):
+                raise ValueError("Invalid observation fingerprint")
+        if any(
+            type(c.get(k, 0)) is not int or c.get(k, 0) < 0
+            for k in (
+                "targets",
+                "intact",
+                "damaged",
+                "exact",
+                "wrong",
+                "partial",
+                "no_export",
+                "impure_partial",
+                "wrong_on_damaged",
+            )
+        ) or (
+            c["intact"] + c["damaged"] != c["targets"]
+            or c["exact"] > c["intact"]
+            or c.get("wrong_on_damaged", 0) > min(c["wrong"], c["damaged"])
+            or c.get("impure_partial", 0) > c.get("partial", 0)
+            or c["no_export"] > c["targets"]
+        ):
+            raise ValueError("Inconsistent observation counts")
         ys = [example["exact"] for example in row["candidates"]]
         if (
             not all(type(y) is bool for y in ys)
@@ -71,6 +95,8 @@ def data(rows):
 
 def select_model(x, y, groups):
     fold = np.asarray([int(g.split("-")[-1]) // 10 % 6 for g in groups])
+    if set(fold) != set(range(6)):
+        raise ValueError("Empty validation fold")
     table = []
     for penalty in (None, 50, 10):
         losses = []

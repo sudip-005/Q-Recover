@@ -1,0 +1,31 @@
+{
+  "bit_error": {
+    "blind": {
+      "targets": 160,
+      "intact": 64,
+      "damaged": 96,
+      "exact": 56,
+      "wrong": 62,
+      "partial": 42,
+      "impure_partial": 0,
+      "no_export": 0,
+      "quiet_exact": 55,
+      "quiet_wrong": 59,
+      "caught": 3,
+      "false_alarms": 1,
+      "unscored": 0,
+      "new_warning_vs_control": 0
+    },
+    "catalog": {
+      "prefix": 42,
+      "wrong_prefix": 0,
+      "exact": 56,
+      "wrong_full": 0,
+      "localized": 62,
+      "wrong_candidate_bytes": 3911819,
+      "wrong_range": 0,
+      "range_bytes": 3880241,
+      "ranges": 123
+    }
+  }
+}

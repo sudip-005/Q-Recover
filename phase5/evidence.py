@@ -29,7 +29,17 @@ def candidates(report):
         if r["status"] != "complete":
             continue
         if (
-            r["ambiguous"]
+            any(
+                type(r[k]) is not int
+                for k in (
+                    "terminals",
+                    "evaluations",
+                    "candidate_bytes",
+                    "candidate_runs",
+                    "passes",
+                )
+            )
+            or r["ambiguous"]
             or r["cut"]
             or r["decision"] != "accepted"
             or not 1 <= r["terminals"] <= r["evaluations"] <= CALLS
@@ -43,6 +53,7 @@ def candidates(report):
             other is not None
             and (
                 not math.isfinite(other)
+                or not math.isfinite(margin)
                 or margin < MIN_MARGIN
                 or not math.isclose(score - other, margin)
             )
@@ -61,7 +72,7 @@ def candidates(report):
             )
         }
         if not all(
-            isinstance(v, (int, float)) and math.isfinite(v) for v in fields.values()
+            type(v) in (int, float) and math.isfinite(v) for v in fields.values()
         ):
             raise ValueError("Non-finite evidence")
         fields["margin"] = margin

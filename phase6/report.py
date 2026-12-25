@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import json
 from collections import Counter
 from pathlib import Path
 
@@ -108,6 +109,10 @@ def report(
         k: digest((d / "index.json").read_bytes())
         for k, d in (("fit", training), ("validation", validation), ("test", test))
     }
+    if study is None:
+        registered = json.loads((ROOT / "trial/summary.json").read_bytes())["indexes"]
+        if indexes["test"] != registered["test"]:
+            raise ValueError("Different test observations. Use a separate replication.")
     if model["seal"] != digest(seal.read_bytes()) or any(
         indexes[k] != model["indexes"][k] for k in ("fit", "validation")
     ):
