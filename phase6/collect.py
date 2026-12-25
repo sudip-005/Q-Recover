@@ -5,6 +5,7 @@ import json
 import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -22,9 +23,9 @@ from .runtime import load_model
 RESULTS = PROJECT / "results/phase6"
 
 
-def one(job):
-    item, out = job
-    group, image, keys, _, entry = item
+@contextmanager
+def isolated_report(item, out, *, screening=False):
+    _, image, keys, _, entry = item
     if digest(image.read_bytes()) != entry["image_sha256"]:
         raise ValueError("Input changed")
     with TemporaryDirectory(dir=out) as tmp:
@@ -37,7 +38,13 @@ def one(job):
         ):
             cmd += ["--ro-bind", str(source.resolve()), "/" + name]
         subprocess.run(
-            cmd + [sys.executable, "-B", "-m", "phase6.observe"],
+            cmd
+            + [
+                sys.executable,
+                "-B",
+                "-m",
+                "phase6.screen" if screening else "phase6.observe",
+            ],
             check=True,
             timeout=300,
             stdin=subprocess.DEVNULL,
@@ -46,6 +53,13 @@ def one(job):
         row = check(item, folder, "beam")
         report = json.loads((folder / "report.json").read_text())
         validate_report(report, ("calls", "beam", 42))
+        yield folder, row, report
+
+
+def one(job):
+    item, out = job
+    group, image, _, _, entry = item
+    with isolated_report(item, out) as (_, row, report):
         wrong = set(row["wrong"])
         examples = [
             {"features": r["evidence"], "exact": r["header"] not in wrong}
