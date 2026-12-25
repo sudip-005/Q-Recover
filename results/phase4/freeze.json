@@ -1,0 +1,93 @@
+{
+  "reference_commit": "6be07fd2c81277bfc5189d27d7faf14a392c515b",
+  "seed": 410923,
+  "holdout_seal_sha256": "b0d18dfa9e266a470cf07f0ab33a8e4b1993a628152d227e91b80459808d5181",
+  "graph_indexes": {
+    "initial": {
+      "train": "21e9d2750f480bcc83fa5cdbd474bbe32ab34fcbc0292b1cb18120709ea5af1c",
+      "validation": "bb32cb485ebb18deb1065e8809e85fc5aad31cc1cb5acdfaf3b7736ef473417d"
+    },
+    "expanded": {
+      "train": "01c8af8babe71a4497da95437faf4569fbd64ca8361f9613b15231f9755ae86a",
+      "validation": "bb32cb485ebb18deb1065e8809e85fc5aad31cc1cb5acdfaf3b7736ef473417d"
+    }
+  },
+  "model_sha256": {
+    "boost42.npz": "a556b5e41c7f7fbe988615beb58d50b61e9f02073d0da1bbcccb7b26804ca59e",
+    "gnn42.npz": "7b23fd470dcb67e3cb56d44e0688d707b452d77d9c3062ff3ac3c7594a92014a",
+    "gnn43.npz": "4c3dcf99d6b4900ffc6eb6ce70fb84596069c23c0c2523ceed137ba844ed70be",
+    "gnn44.npz": "155015b3e60847f249cbaf8c8f35957ab5d22d149d2346a1ebbfe670ef91e5c6",
+    "mlp42.npz": "caff6e4cfe5a07b7849a7a8d39d118d08960c8c4870c5c32212a135836d18a7e",
+    "mlp43.npz": "91b89796681f0bf8d14c050abc27f583445b640fc3d231a2fcd35ab5e564b5bf",
+    "mlp44.npz": "a4b732558c422381b2a283c6b73c121509ff91ebfdbe0c2f3763486dedb64024"
+  },
+  "scorer_trials": {
+    "boost": "initial",
+    "mlp": "initial",
+    "gnn": "expanded"
+  },
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "node_features": [
+    "header",
+    "end",
+    "length",
+    "entropy",
+    "stuff",
+    "restart",
+    "zeros",
+    "bin0",
+    "bin1",
+    "bin2",
+    "bin3",
+    "bin4",
+    "bin5",
+    "bin6",
+    "bin7",
+    "bin8",
+    "bin9",
+    "bin10",
+    "bin11",
+    "bin12",
+    "bin13",
+    "bin14",
+    "bin15"
+  ],
+  "edge_features": [
+    "stop",
+    "gap",
+    "back",
+    "nearest",
+    "length_delta",
+    "hist_delta",
+    "entropy_delta",
+    "stuff_delta",
+    "boundary_delta",
+    "can_probe",
+    "invalid",
+    "finished",
+    "seam"
+  ],
+  "node_limit": 256,
+  "timeout_seconds": 150,
+  "beam_width": 4,
+  "stop_probability": 0.98,
+  "passes": 2,
+  "reader_workers": 6,
+  "threads_per_reader": 1,
+  "python": "3.12.16",
+  "os": "Linux",
+  "machine": "x86_64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "versions": {
+    "torch": "2.6.0+cpu",
+    "torch-geometric": "2.6.1",
+    "numpy": "2.3.5",
+    "scikit-learn": "1.8.0",
+    "Pillow": "13.0.0",
+    "dissect.ntfs": "3.16"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "baseline": {
+    "scatter/adaptive": 63
+  },
+  "layout": {
+    "scatter/rank_below_beam": 5,
+    "shuffled/rank_below_beam": 1,
+    "mixed_shuffle/rank_below_beam": 1
+  },
+  "content": {
+    "scatter/rank_below_beam": 5,
+    "shuffled/rank_below_beam": 1,
+    "mixed_shuffle/rank_below_beam": 1
+  },
+  "boost": {
+    "shuffled/stop": 2,
+    "mixed_shuffle/stop": 2,
+    "scatter/stop": 1,
+    "scatter/rank_below_beam": 4
+  },
+  "mlp": {
+    "scatter/rank_below_beam": 4
+  },
+  "gnn": {
+    "scatter/rank_below_beam": 3
+  }
+}

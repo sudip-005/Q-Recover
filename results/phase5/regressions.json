@@ -1,0 +1,14 @@
+{
+  "pets-11": {
+    "configurations": 23,
+    "verified_partials": 23,
+    "reason": "invalid_xmp",
+    "explicit_vetoes": 23
+  },
+  "imagenette-9": {
+    "configurations": 23,
+    "verified_partials": 23,
+    "reason": "competing_header",
+    "explicit_vetoes": 23
+  }
+}

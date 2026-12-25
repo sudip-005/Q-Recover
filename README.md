@@ -2,6 +2,26 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
+**Phase 5.1 audit.** The revised default beam reader recovered **307/322 intact targets (95.34%)** on 80 additional photos and made zero false complete claims. It recovered 940/962 intact targets on the earlier replay, up from 936. The Phase 5 command now checks alternative solver exports against fixed-call beam. Confidence scores remain uncalibrated.
+
+[Audit and Phase 6 handoff](results/phase51/README.md) · [Run the reader](PHASE5.md#read-one-image) · [Independent results](results/phase51/default.csv)
+
+**Original Phase 5 search results.** Beam search recovered **936/962 intact targets (97.30%)** on 240 new photos under a fixed scoring limit. Under the time limit it recovered 935. Neither run made a false complete claim. The uncapped Phase 4.2 reader recovered 941 but made one false claim. Quantum-inspired search trailed beam by 4.44 percentage points under equal time. On matched layouts, familiar photos scored 97.10% and fresh photos 97.30% with fixed-call beam.
+
+[Read the comparison and overfitting check](results/phase5/README.md) · [Run Phase 5](PHASE5.md#read-one-image) · [Reproduce the study](PHASE5.md#reproduce-the-comparisons) · [Frozen protocol](results/phase5/PROTOCOL.md)
+
+**Phase 4.2 false recovery checks.** The reader now withholds complete JPEGs with malformed standard XMP or a strong competing claim on a fragment. On the audit replay, both incorrect complete files became verified partials. All 1,897 exact recoveries were preserved. On 160 new photos across five layouts, neither version made a false complete claim. One valid file became a partial, reducing exact recoveries from 621 to 620 of 640 intact targets.
+
+[Paired results and limitations](results/phase42/README.md) · [Run the Phase 4.1 reader](results/phase41/REPRODUCE.md#read-a-controlled-volume) · [Regression tests](test_acceptance.py)
+
+**Phase 4.1 results.** On matched workloads, the revised JPEG fragment ranker reduced the train-to-test gap from **7.00 to 0.53 percentage points**. On all ten layouts it ranked the right link first 91.89% of the time versus 78.50% for the matched MLP. The two recovered 1,763 and 1,762 of 1,779 intact targets respectively. Their difference in file recovery remains inconclusive. The new decoder checks cost about three times the original reader time.
+
+[Generalization report](results/phase41/README.md) · [Run the revised reader](results/phase41/REPRODUCE.md) · [Fresh benchmark](results/phase41/fresh.csv) · [Frozen comparison](results/phase41/PROTOCOL.md)
+
+**Original Phase 4 results.** The GNN reader recovered **509/512 intact targets (99.41%)** on 80 fresh photos across nine layouts. It made zero incorrect complete claims. The adaptive Phase 3.5 reader recovered 449 and a simpler neural model recovered 508. All 60 extra recoveries over Phase 3.5 came from fully scattered fragments. Join ranking still weakened on new photos.
+
+[Results and overfitting checks](results/phase4/README.md) · [Run the GNN reader](PHASE4.md#run-the-selected-reader) · [Frozen checkpoints](results/phase4/models/) · [Workload results](results/phase4/fresh.csv)
+
 **Phase 3.5 follow-up.** On 80 new photos across eight layouts, byte-exact recovery improved from 397 to 432 of 434 intact targets (99.54%). No damaged target was marked complete. After investigating the two misses, a further fix recovered both on replay. The 20-photo reserve remains unused.
 
 [Follow-up report and limitations](results/phase35/followup/README.md) · [Results by layout](results/phase35/followup/summary.csv) · [Evaluation history](results/phase35/followup/PROTOCOL.md)
@@ -9,10 +29,6 @@ Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recogni
 [Original Phase 3.5 report](PHASE35.md) · [Before and after](results/phase35/comparison.csv) · [Frozen protocol](results/phase35/PROTOCOL.md)
 
 [Phase 3 report and setup](PHASE3.md) · [Validation metrics](results/validation.json) · [Training metrics](results/train.json) · [Stress metrics](results/stress.json)
-
-**Next up · [Phase 4 plan](PHASE4.md)**
-
-Audit missing candidate joins, then compare a GNN with the classical reader and boosted trees under the same search budget. Training has not started.
 
 ## Carve deleted photos
 
@@ -61,8 +77,8 @@ The reader opens the image read-only, looks up the file in the NTFS Master File 
 | 2 | Build a 300-photo pilot with block maps and controlled deletions | Passed |
 | 3 | Implement carving and compare with PhotoRec | Passed |
 | 3.5 | Test boundaries, damage, shuffled joins and independent photos | Follow-up complete |
-| 4 | [Train and evaluate a graph neural network for fragment joins](PHASE4.md) | Planned · weeks 8–11 |
-| 5 | Compare quantum-inspired search with classical solvers | Planned |
+| 4 | [Train and evaluate a graph neural network for fragment joins](PHASE4.md) | [Generalization follow-up complete](results/phase41/README.md) |
+| 5 | Compare quantum-inspired search with classical solvers using the frozen prefix scorer | Next |
 | 6 | Calibrate confidence and integrate recovery | Planned |
 | 7 | Evaluate on held-out disk images | Planned |
 | 8 | Publish methods, limitations and reproducible results | Planned |

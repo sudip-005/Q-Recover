@@ -1,0 +1,90 @@
+{
+  "gnn": {
+    "intact_routes": {
+      "fragmented": 1716,
+      "every_link_first": 524,
+      "missing_node": 1
+    },
+    "header": {
+      "total": 2196,
+      "first": 2021,
+      "premature": 8
+    },
+    "interior": {
+      "total": 1720,
+      "first": 641,
+      "premature": 182
+    },
+    "end_marker_target": {
+      "total": 2005,
+      "first": 1269,
+      "premature": 14
+    }
+  },
+  "rule": {
+    "intact_routes": {
+      "fragmented": 1716,
+      "every_link_first": 1480,
+      "missing_node": 1
+    },
+    "header": {
+      "total": 2196,
+      "first": 1980,
+      "premature": 20
+    },
+    "interior": {
+      "total": 1720,
+      "first": 1570,
+      "premature": 6
+    },
+    "end_marker_target": {
+      "total": 2005,
+      "first": 1613,
+      "premature": 0
+    }
+  },
+  "local": {
+    "intact_routes": {
+      "fragmented": 1716,
+      "every_link_first": 888,
+      "missing_node": 1
+    },
+    "header": {
+      "total": 2196,
+      "first": 2004,
+      "premature": 7
+    },
+    "interior": {
+      "total": 1720,
+      "first": 830,
+      "premature": 86
+    },
+    "end_marker_target": {
+      "total": 2005,
+      "first": 1814,
+      "premature": 18
+    }
+  },
+  "prefix": {
+    "intact_routes": {
+      "fragmented": 1716,
+      "every_link_first": 1530,
+      "missing_node": 1
+    },
+    "header": {
+      "total": 2196,
+      "first": 2083,
+      "premature": 33
+    },
+    "interior": {
+      "total": 1720,
+      "first": 1526,
+      "premature": 119
+    },
+    "end_marker_target": {
+      "total": 2005,
+      "first": 1832,
+      "premature": 111
+    }
+  }
+}
