@@ -151,7 +151,11 @@ if __name__ == "__main__":
     if a.validation:
         items = volumes(*a.validation, "validation")
     else:
-        sealed = LOCK / ("confirmation.json" if a.confirmation else "seal.json")
+        sealed = (
+            LOCK.parent / "phase51/confirmation.json"
+            if a.confirmation
+            else LOCK / "seal.json"
+        )
         items = cohort(
             a.fresh or a.confirmation,
             a.seal or sealed,

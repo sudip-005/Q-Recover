@@ -207,6 +207,13 @@ def export(
             if confirmation.get(h) != key:
                 flags.setdefault(h, {"reason": "unconfirmed_path"})
     flags = withheld(results, headers, probs, blocks, chunks, inspect, vetoes=flags)
+    # Preserve the more informative pre-existing veto on disputed paths.
+    # Only annotate an existing decision, never authorize a new export here.
+    if any(v["reason"] == "unconfirmed_path" for v in flags.values()):
+        original = withheld(results, headers, probs, blocks, chunks, inspect)
+        for h in flags.keys() & original.keys():
+            if flags[h]["reason"] == "unconfirmed_path":
+                flags[h] = original[h]
     for head in flags:
         path, _ = results.pop(head)
         for node in path:

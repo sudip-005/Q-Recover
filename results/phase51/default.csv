@@ -1,0 +1,15 @@
+cohort,case,intact,damaged,exact,wrong,partial,impure_partial,no_export,exact_rate,all_rate,verified_prefix_bytes
+replay,all,962,478,940,0,378,0,122,0.977131,0.652778,1548288
+replay,mixed_shuffle,240,0,238,0,2,0,0,0.991667,0.991667,8192
+replay,sector,0,240,0,0,240,0,0,,0.0,983040
+replay,churn,98,142,93,0,25,0,122,0.94898,0.3875,102400
+replay,scatter,240,0,235,0,5,0,0,0.979167,0.979167,20480
+replay,variable,240,0,236,0,4,0,0,0.983333,0.983333,16384
+replay,mixed_damage,144,96,138,0,102,0,0,0.958333,0.575,417792
+confirmation,all,322,158,307,0,133,0,40,0.953416,0.639583,544768
+confirmation,mixed_shuffle,80,0,77,0,3,0,0,0.9625,0.9625,12288
+confirmation,sector,0,80,0,0,80,0,0,,0.0,327680
+confirmation,churn,34,46,34,0,6,0,40,1.0,0.425,24576
+confirmation,scatter,80,0,76,0,4,0,0,0.95,0.95,16384
+confirmation,variable,80,0,75,0,5,0,0,0.9375,0.9375,20480
+confirmation,mixed_damage,48,32,45,0,35,0,0,0.9375,0.5625,143360

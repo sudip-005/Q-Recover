@@ -1,5 +1,7 @@
 # Phase 5 | Which search finds the original JPEG?
 
+**Phase 5.1 update.** Use [the audited reader and Phase 6 handoff](results/phase51/README.md). Fixed-call beam checks every alternative solver’s complete exports. The extra confirmation pass is outside the solver budget and is charged to total time. The comparison below describes the original experiment.
+
 The [results](results/phase5/README.md) compare five search methods with the same graph, neural scores, block constraints and export checks. The [frozen protocol](results/phase5/PROTOCOL.md) defines the budgets, acceptance rules and decision criteria. The quantum-inspired algorithm runs on a classical CPU.
 
 ## Read one image
@@ -36,7 +38,7 @@ In the [search implementation](phase5/search.py), the three randomized methods u
 
 ## Reproduce the comparisons
 
-For the lightweight oracle check, run the first two commands after the Linux setup above. Full evaluation also needs Bubblewrap, the [six development directories and archives](results/phase41/REPRODUCE.md#reproduce-the-study) and the Phase 4.1 training index. It uses the released weights directly. The private graph archive contains the index under `graphs41/train`. Store private data outside the source tree and Python runtime directories.
+For the original independent solver comparison, use [the pre-audit revision](https://github.com/sudip-005/Q-Recover/tree/3e66530ea71b137b10ec577af919c8d24fa84c6b). For the lightweight oracle check, run the first two commands after the Linux setup above. Full evaluation also needs Bubblewrap, the [six development directories and archives](results/phase41/REPRODUCE.md#reproduce-the-study) and the Phase 4.1 training index. It uses the released weights directly. The private graph archive contains the index under `graphs41/train`. Store private data outside the source tree and Python runtime directories.
 
 ```bash
 python -m pytest -q
