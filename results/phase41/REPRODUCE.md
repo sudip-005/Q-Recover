@@ -1,5 +1,7 @@
 # Running Phase 4.1
 
+The current branch includes the [Phase 4.2 acceptance checks](../phase42/README.md). For the historical Phase 4.1 results, use [the original revision](https://github.com/sudip-005/Q-Recover/tree/5eeb9a7d567159a5fd13fc7801aa0dccba27089b).
+
 ## Read a controlled volume
 
 Use the [Phase 3 Linux setup](../../PHASE3.md#run-the-baseline) through `make`, then install NumPy. Use only an authorized, unmounted NTFS volume image starting at byte zero. Run from the repository root. Each output directory must be new.

@@ -2,6 +2,10 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
+**Phase 4.2 false recovery checks.** The reader now withholds complete JPEGs with malformed standard XMP or a strong competing claim on a fragment. On the audit replay, both incorrect complete files became verified partials. All 1,897 exact recoveries were preserved. On 160 new photos across five layouts, neither version made a false complete claim. One valid file became a partial, reducing exact recoveries from 621 to 620 of 640 intact targets.
+
+[Paired results and limitations](results/phase42/README.md) · [Run the current reader](results/phase41/REPRODUCE.md#read-a-controlled-volume) · [Regression tests](test_acceptance.py)
+
 **Phase 4.1 results.** On matched workloads, the revised JPEG fragment ranker reduced the train-to-test gap from **7.00 to 0.53 percentage points**. On all ten layouts it ranked the right link first 91.89% of the time versus 78.50% for the matched MLP. The two recovered 1,763 and 1,762 of 1,779 intact targets respectively. Their difference in file recovery remains inconclusive. The new decoder checks cost about three times the original reader time.
 
 [Generalization report](results/phase41/README.md) · [Run the revised reader](results/phase41/REPRODUCE.md) · [Fresh benchmark](results/phase41/fresh.csv) · [Frozen comparison](results/phase41/PROTOCOL.md)
