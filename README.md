@@ -2,6 +2,10 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
+**Phase 5 search results.** Beam search recovered **936/962 intact targets (97.30%)** on 240 new photos under a fixed scoring limit. Under the time limit it recovered 935. Neither run made a false complete claim. The uncapped Phase 4.2 reader recovered 941 but made one false claim. Quantum-inspired search trailed beam by 4.44 percentage points under equal time. On matched layouts, familiar photos scored 97.10% and fresh photos 97.30% with fixed-call beam.
+
+[Read the comparison and overfitting check](results/phase5/README.md) · [Run Phase 5](PHASE5.md#read-one-image) · [Reproduce the study](PHASE5.md#reproduce-the-comparisons) · [Frozen protocol](results/phase5/PROTOCOL.md)
+
 **Phase 4.2 false recovery checks.** The reader now withholds complete JPEGs with malformed standard XMP or a strong competing claim on a fragment. On the audit replay, both incorrect complete files became verified partials. All 1,897 exact recoveries were preserved. On 160 new photos across five layouts, neither version made a false complete claim. One valid file became a partial, reducing exact recoveries from 621 to 620 of 640 intact targets.
 
 [Paired results and limitations](results/phase42/README.md) · [Run the current reader](results/phase41/REPRODUCE.md#read-a-controlled-volume) · [Regression tests](test_acceptance.py)

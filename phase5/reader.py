@@ -211,6 +211,10 @@ def label(config):
 
 
 def recover(image, out, models, configs, *, calls=CALLS, ms=MILLISECONDS):
+    # Reserve a clean batch directory before reusing its shared action file.
+    # Otherwise a pre-existing actions.npz could misidentify the scored graph.
+    if len(configs) > 1:
+        out.mkdir(parents=True, exist_ok=False)
     start = time.perf_counter()
     raw = read_volume(image)
     digest = hashlib.sha256(raw).hexdigest()
