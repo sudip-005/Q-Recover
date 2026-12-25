@@ -213,6 +213,12 @@ def search(
             info["runner_up_score"] = runner.quality if runner else None
             info["margin"] = winner.quality - runner.quality if runner else None
             info["stop_logp"] = graph.stop[winner.path[-1]] if winner else None
+            # Diagnostic evidence only. Never fed back into search or its budget.
+            info["max_open_stop"] = (
+                max((math.exp(graph.stop[i]) for i in winner.path[:-1]), default=0.0)
+                if winner
+                else None
+            )
             info["candidate_bytes"] = winner.size if winner else None
             info["candidate_runs"] = len(winner.path) if winner else None
             info["terminals"] = len(ends)

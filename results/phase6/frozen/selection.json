@@ -1,0 +1,74 @@
+{
+  "fit_count": 892,
+  "fit_errors": 103,
+  "validation_count": 585,
+  "validation_errors": 57,
+  "group_cv": [
+    {
+      "penalty": null,
+      "brier": 0.10147662447840684,
+      "se": 0.004587202528025087
+    },
+    {
+      "penalty": 50,
+      "brier": 0.10154874503783869,
+      "se": 0.004661950362380654
+    },
+    {
+      "penalty": 10,
+      "brier": 0.10208751256154003,
+      "se": 0.00468328067358775
+    }
+  ],
+  "thresholds": [
+    {
+      "threshold": 0.95,
+      "accepted": 0,
+      "errors": 0,
+      "groups": 0,
+      "eligible": false
+    },
+    {
+      "threshold": 0.96,
+      "accepted": 0,
+      "errors": 0,
+      "groups": 0,
+      "eligible": false
+    },
+    {
+      "threshold": 0.97,
+      "accepted": 0,
+      "errors": 0,
+      "groups": 0,
+      "eligible": false
+    },
+    {
+      "threshold": 0.98,
+      "accepted": 0,
+      "errors": 0,
+      "groups": 0,
+      "eligible": false
+    },
+    {
+      "threshold": 0.99,
+      "accepted": 0,
+      "errors": 0,
+      "groups": 0,
+      "eligible": false
+    },
+    {
+      "threshold": 0.995,
+      "accepted": 0,
+      "errors": 0,
+      "groups": 0,
+      "eligible": false
+    },
+    {
+      "threshold": 0.999,
+      "accepted": 0,
+      "errors": 0,
+      "groups": 0,
+      "eligible": false
+    }
+  ]
+}
