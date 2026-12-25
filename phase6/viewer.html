@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Q-Recover · Recovery review</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162c33;--muted:#556b70;--rule:#d9e3e3;--green:#006d60;--mono:'SFMono-Regular',Consolas,monospace}
+body{margin:0;background:#f2f6f5;color:var(--ink);font:14px/1.5 "Segoe UI",Arial,"DejaVu Sans",sans-serif}
+header{background:#102c32;color:#fff}
+main,.top{width:94%;max-width:1280px;margin:auto}
+.top,.line,nav,.entry,.strip,.identity{display:flex;align-items:center;gap:12px}
+.top{min-height:64px;justify-content:space-between}
+.identity{font-size:19px;font-weight:720;letter-spacing:-.5px}
+.identity span{border-left:1px solid #547476;margin-left:6px;padding-left:19px;font-size:14px;color:#c2dad9;font-weight:460;letter-spacing:0}
+#mode{font-size:12px;color:#a8eee0}
+#mode:before{content:"";display:inline-block;background:#5cd6b9;border-radius:50%;width:7px;height:7px;margin-right:8px}
+h1,h2,h3,p{margin:0}
+h1{font-size:32px;font-size:clamp(26px,3vw,34px);font-weight:660;letter-spacing:-1.3px}
+h2{font-size:18px;letter-spacing:-.35px}
+h3{font-size:15px;font-weight:650}
+small,.small,dt{color:var(--muted);font-size:12px}
+.line{justify-content:space-between;flex-wrap:wrap}
+.intro{margin:24px 0 20px}
+.intro p{margin-top:3px;color:var(--muted)}
+button,input,a{font:inherit}
+button,a{cursor:pointer;color:inherit}
+a{text-decoration:none}
+button{border:0;background:none;padding:0}
+a,button,input{outline-offset:2px}
+:focus-visible{outline:3px solid #20a9a2}
+.btn{border:1px solid #b7ccca;border-radius:7px;padding:9px 14px;font-size:13px;font-weight:620;background:white;display:inline-block}
+.primary{background:var(--green);color:white;border-color:var(--green)}
+.btn:hover{box-shadow:0 1px 6px #00292127}
+nav{gap:4px;flex-wrap:wrap}
+nav button{padding:9px 12px;border-radius:7px;color:#3b5357;font-weight:600;font-size:13px}
+nav b{font-weight:500;opacity:.8;margin-left:9px;font-variant-numeric:tabular-nums}
+nav button:hover,.entry:hover{background:#e4efed}
+nav [aria-pressed=true],nav [aria-pressed=true]:hover{background:var(--ink);color:white}
+input{background:white;padding:9px 13px;border-radius:7px;min-width:225px;border:1px solid #c5d5d5;color:var(--ink);font-size:13px}
+section,aside{min-width:0;background:white;border-radius:12px;border:1px solid var(--rule);overflow:hidden}
+.grid{display:grid;grid-template-columns:285px minmax(0,1fr);gap:18px;align-items:start;margin:16px 0}
+.cap{padding:17px 18px;font-size:13px;border-bottom:1px solid var(--rule);font-weight:650}
+#list{max-height:65vh;overflow:auto}
+.entry{padding:16px 15px;border-bottom:1px solid #e8eeee;width:100%;text-align:left;position:relative}
+.entry:last-child{border:0}
+.entry[aria-current=true]{background:#e6f4f0;box-shadow:inset 4px 0 var(--green)}
+.entry{gap:0}.thumb{margin-right:11px;width:56px;height:52px;object-fit:cover;border-radius:6px;flex:none;display:grid;place-items:center}
+.label{font-size:11px;font-weight:680;display:inline-block;padding:3px 9px;border-radius:5px}
+.complete{background:#d6f5e8;color:#006043}
+.review{background:#fff0ce;color:#8c4a05}
+.partial{background:#ece9fb;color:#5642a1}
+.rejected{background:#fce6e0;color:#9b3624}
+.number{font:13px var(--mono);display:block;margin-bottom:6px;overflow-wrap:anywhere}
+.pad{padding:21px}
+#title{border-bottom:1px solid var(--rule);padding:15px 21px}
+#title h2{font-family:var(--mono);font-size:16px;overflow-wrap:anywhere}
+.hero{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(245px,1fr);gap:22px}
+.preview{background:#132b32;border-radius:9px;display:grid;place-items:center;min-height:236px;position:relative;overflow:hidden}
+.preview img{width:100%;height:100%;max-height:325px;object-fit:contain;position:absolute}
+.preview p{color:#c8dadd;text-align:center;max-width:90%;font-size:13px}
+.preview b{display:block;color:white;margin-bottom:6px;font-size:18px}
+.hero article{align-self:center;min-width:0}
+article h2{margin:8px 0 6px}
+article p{color:#415a60;font-size:13px}
+dl{display:grid;grid-template-columns:1fr auto;gap:8px;margin:16px 0 0}
+dd{margin:0;font-weight:600;font-size:12px;text-align:right}
+#map{margin:22px 0 0;border-top:1px solid var(--rule);padding-top:17px}
+#track{margin:14px 0 4px;position:relative;background:repeating-linear-gradient(to right,#dfeae8 0,#dfeae8 calc(5% - 2px),#fff calc(5% - 2px),#fff 5%);height:18px;border-radius:4px}
+#track i{position:absolute;background:#6bb5ad;height:100%;min-width:3px;border-radius:2px}
+#track i.active{background:#006f61;outline:2px solid #006f61;outline-offset:1px;z-index:1}
+table{border-collapse:collapse;width:100%;margin-top:14px;font-size:12px}
+th,td{text-align:left;padding:9px 11px;border-bottom:1px solid #e1eae9}
+td{font:13px var(--mono)}
+td:last-child,th:last-child{text-align:right}
+th{font-weight:550;background:#f3f7f7;color:#526a6e}
+tr.selected{background:#e8f6f2}
+tbody tr{cursor:pointer}
+td button{color:var(--green);text-decoration:underline}
+.toggle{font-size:12px;font-weight:610;color:var(--green);padding:3px 0}
+details{margin-top:16px;font-size:13px}
+summary{cursor:pointer;font-weight:620;padding:5px 0}
+code{font:12px/1.65 var(--mono);overflow-wrap:anywhere;display:block}
+details p{margin:9px 0 4px;color:var(--muted)}
+footer{margin:12px 0 24px;font-size:12px;color:var(--muted)}
+@media(max-width:940px){.hero{grid-template-columns:1fr}.grid{grid-template-columns:240px minmax(0,1fr)}.preview{min-height:225px}.thumb{width:42px;height:42px}.thumb{margin-right:8px}}
+@media(max-width:715px){.grid{display:block}aside{margin-bottom:12px}#list{max-height:205px}.identity span{display:none}.pad{padding:15px}.intro{margin:14px 0}input{width:100%}.intro .btn{margin-top:6px;padding:6px 10px}nav button{padding:6px 9px}td,th{padding:8px 4px;font-size:11px}.entry{padding:10px 14px}.cap{padding:10px 14px}.preview{min-height:190px}.top{min-height:55px}.hero{gap:14px}}
+</style>
+<header><div class="top">
+<div class="identity"><svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true" fill="none" stroke="#61dfc1" stroke-width="5"><circle cx="18" cy="18" r="13" stroke-dasharray="69 13" transform="rotate(80 18 18)"/><path d="M18 18L35 35"/></svg>Q-Recover<span>Phase 6</span></div>
+<div id="mode">Offline review</div></div></header>
+<main>
+<div class="intro line"><div><h1>Recovery review</h1><p id="about"></p></div><a id="report" class="btn" download="report.json">Export report</a></div>
+<div class="line"><nav id="filters" aria-label="Filter results"></nav><input type="search" id="query" aria-label="Search offset or checksum" placeholder="Search offset or SHA-256"></div>
+<div class="grid">
+<aside><div class="cap line">Detected headers <span class="small" id="total"></span></div><div id="list"></div></aside>
+<section id="detail" aria-live="polite"></section>
+</div>
+<footer id="foot"></footer>
+</main>
+<script>
+const study=/*REPORT*/;
+const $=id=>document.getElementById(id)
+const node=(tag,parent,text,cls)=>{
+  const el=document.createElement(tag)
+  if(text!=null)el.textContent=text
+  if(cls)el.className=cls
+  parent.append(el)
+  return el
+}
+const statuses={all:"All",complete:"Complete",review:"Review",partial:"Partial",rejected:"Rejected"}
+const reasons={
+ inventory_match:["Original bytes verified","The complete JPEG matches a trusted SHA-256 digest. Each byte was traced to the source below."],
+ inventory_mismatch:["Checksum mismatch","The decoded file did not match any digest in the trusted inventory. The candidate was discarded."],
+ no_validated_threshold:["Independent check needed","The JPEG decoded, but no threshold qualified on validation. Verify against a trusted original before using this file."],
+ invalid_xmp:["Invalid metadata","The XMP packet could not be validated."],
+ incomplete_search:["Search interrupted","The search stopped at its evaluation limit."],
+ competing_header:["Disputed fragment","Another header has a competing claim to the same bytes."],
+ no_valid_path:["No valid continuation","The search found no valid path to the end of the JPEG."],
+ ambiguous:["Ambiguous reconstruction","Two paths were too close in score to choose safely."],
+ budget:["Search limit reached","The reader stopped before it could confirm a reconstruction."],
+ below_threshold:["Check this file","The estimate falls below the acceptance threshold."],
+ threshold_met:["Threshold met","The estimator passed the configured threshold."]
+}
+const hex=v=>"0x"+v.toString(16).toUpperCase().padStart(8,"0")
+const fmt=v=>v.toLocaleString("en-US")
+const size=v=>v>=1048576?(v/1048576).toFixed(1)+" MiB":(v/1024).toFixed(1)+" KiB"
+const label=(el,s)=>node("span",el,statuses[s],"label "+s)
+const nameOf=r=>r.name?r.name.split("/").pop():"Header "+hex(r.header)
+const data=study.outputs
+let tab="all",current=null,decimal=false
+$("about").textContent="NTFS  ·  "+size(study.source_bytes)+"  ·  "+(study.inventory_sha256?"Trusted SHA-256 list supplied":"Review only")+"  ·  "+data.length+" headers"
+if(study.demo)$("mode").textContent="Synthetic demo"
+$("report").href=study.json||"report.json"
+$("foot").textContent="Source SHA-256"
+node("code",$("foot"),study.source_sha256)
+const controls={}
+for(const [key,title] of Object.entries(statuses)){
+ const btn=controls[key]=node("button",$("filters"),title)
+ node("b",btn,key==="all"?data.length:study.counts[key])
+ btn.onclick=()=>{tab=key;draw()}
+}
+$("query").oninput=draw
+function draw(){
+ const q=$("query").value.toLowerCase().trim()
+ const rows=data.filter(r=>(tab==="all"||r.status===tab)&&
+   [r.header,hex(r.header),nameOf(r),r.sha256,r.candidate_sha256].filter(v=>v!=null).some(v=>String(v).toLowerCase().includes(q)))
+ if(!rows.includes(current))current=rows[0]
+ for(const [k,b] of Object.entries(controls))b.setAttribute("aria-pressed",k===tab)
+ $("total").textContent=rows.length+" of "+data.length
+ $("list").textContent=""
+ for(const r of rows){
+   const entry=node("button",$("list"),null,"entry")
+   entry.setAttribute("aria-current",current===r)
+   if(r.preview){const img=node("img",entry,null,"thumb");img.alt="";img.src=r.preview}
+   else node("div",entry,r.status==="partial"?"···":"×","thumb "+r.status)
+   const info=node("div",entry)
+   node("span",info,hex(r.header),"number")
+   label(info,r.status)
+   node("small",info,r.bytes?"  "+size(r.bytes):"  No file")
+   entry.onclick=()=>{
+     current=r
+     for(const item of $("list").children)item.setAttribute("aria-current",entry===item)
+     detail()
+   }
+ }
+ detail()
+}
+function detail(){
+ const r=current,root=$("detail")
+ root.textContent=""
+ if(!r){
+   node("h2",root,data.length?"No matching headers":"No JPEG headers found","pad")
+   if(data.length)node("button",root,"Clear filters","pad toggle").onclick=()=>{$("query").value="";tab="all";draw()}
+   return
+ }
+ const title=node("div",root,null,"line");title.id="title"
+ node("h2",title,nameOf(r))
+ if(r.name){
+   const link=node("a",title,"Save "+(r.status==="complete"?"JPEG":r.status)+"","btn primary")
+   link.href=r.download||r.name
+   link.download=nameOf(r)
+ }
+ const wrap=node("div",root,null,"pad")
+ const hero=node("div",wrap,null,"hero")
+ const prev=node("div",hero,null,"preview")
+ if(r.preview){
+  const img=node("img",prev)
+  img.alt="Downscaled "+statuses[r.status].toLowerCase()+" JPEG preview";img.src=r.preview
+ }else{
+  const p=node("p",prev)
+  node("b",p,r.status==="partial"?"Partial bytes only":"No file exported")
+  p.append(r.status==="partial"?"Incomplete JPEG · Preview unavailable":"Rejected during verification")
+ }
+ const article=node("article",hero)
+ label(article,r.status)
+ const why=reasons[r.reason]||["Recovery stopped",r.reason.split("_").join(" ")]
+ node("h2",article,why[0])
+ node("p",article,why[1]+(r.status==="partial"?" Only the first cluster was kept.":""))
+ const dl=node("dl",article)
+ function field(name,val){node("dt",dl,name);node("dd",dl,val)}
+ field("Bytes exported",fmt(r.bytes||0))
+ field("Decoder",r.evidence?"Full decode passed":"No verified file")
+ field("Prefix evaluations",fmt(r.beam.evaluations)+" / "+study.beam.limit)
+ field("Runner-up gap",r.beam.margin==null?"Unavailable":r.beam.margin.toFixed(3))
+ const extents=r.attempted_extents||r.extents
+ if(extents.length){
+  const map=node("div",wrap);map.id="map"
+  const bar=node("div",map,null,"line")
+  node("h3",bar,(r.attempted_extents?"Attempted ranges":"Source ranges")+" · "+extents.length)
+  const toggle=node("button",bar,null,"toggle")
+  const plot=node("div",map)
+  function ranges(){
+   toggle.textContent=decimal?"Show hexadecimal":"Show decimal"
+   const offset=decimal?String:hex
+   plot.textContent=""
+   const track=node("div",plot);track.id="track"
+   const axis=node("div",plot,null,"line small")
+   node("span",axis,"0 B")
+   node("span",axis,"Volume position")
+   node("span",axis,size(study.source_bytes))
+   const table=node("table",plot),tr=node("tr",node("thead",table))
+   for(const col of ["Run","File offset","Disk offset","Bytes"])node("th",tr,col)
+   const tbody=node("tbody",table)
+   let cursor=0
+   for(const [j,[start,len]] of extents.entries()){
+    const mark=node("i",track)
+    mark.style.left=(start/study.source_bytes*100)+"%"
+    mark.style.width=(len/study.source_bytes*100)+"%"
+    const row=node("tr",tbody)
+    const btn=node("button",node("td",row),String(j+1).padStart(2,"0"))
+    btn.setAttribute("aria-label","Highlight run "+(j+1))
+    node("td",row,offset(cursor));node("td",row,offset(start));node("td",row,fmt(len))
+    cursor+=len
+    row.onclick=()=>{
+      for(const e of tbody.children)e.classList.toggle("selected",e===row)
+      for(const m of track.children)m.classList.toggle("active",m===mark)
+    }
+   }
+   tbody.firstChild.click()
+  }
+  toggle.onclick=()=>{decimal=!decimal;ranges()}
+  ranges()
+ }
+ const more=node("details",wrap)
+ node("summary",more,"Verification details")
+ if(r.sha256||r.candidate_sha256){
+   node("p",more,r.sha256?"Export SHA-256":"Discarded candidate SHA-256")
+   node("code",more,r.sha256||r.candidate_sha256)
+ }
+ if(r.beam.max_open_stop!=null&&r.beam.candidate_runs>1)node("p",more,"Highest stop probability on an open prefix · "+(100*r.beam.max_open_stop).toFixed(2)+"%")
+ node("p",more,"The frozen model gives every full candidate the same study average of "+(100*study.study_base_rate).toFixed(2)+"%. This cannot measure the reliability of an individual file.")
+ node("p",more,"Offsets count bytes from zero. The highlighted source range has a minimum display width of three pixels.")
+}
+draw()
+</script>
+</html>

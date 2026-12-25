@@ -3,6 +3,7 @@
 import argparse
 import json
 import math
+import re
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +29,8 @@ def read(folder, arm, seal):
     }
     rows = []
     for name, h in index["records"].items():
+        if not re.fullmatch("[0-9a-f]{20}", name):
+            raise ValueError("Invalid record name")
         blob = (folder / (name + ".json")).read_bytes()
         if digest(blob) != h:
             raise ValueError("Changed observation")

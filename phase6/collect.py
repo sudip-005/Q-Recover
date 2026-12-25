@@ -71,8 +71,8 @@ def one(job):
     return image.stem
 
 
-def collect(root, out, arm, seal, jobs):
-    if arm == "test" and load_model()["seal"] != digest(seal.read_bytes()):
+def collect(root, out, arm, seal, jobs, *, study=None):
+    if arm == "test" and (study or load_model())["seal"] != digest(seal.read_bytes()):
         raise ValueError("Estimator trained on a different cohort")
     verify(MODELS)
     items = cohort(root, seal, arm)

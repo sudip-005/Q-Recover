@@ -2,6 +2,10 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
+**Phase 6 review and verification.** The reader reconstructed **508/539 intact files (94.25%)** on 160 unseen photos across 80 volumes. All 62 incorrect candidates came from deliberate single-bit damage. No confidence threshold qualified for automatic acceptance. The new offline viewer keeps candidates in review, saves partials separately and can verify complete files against trusted SHA-256 digests.
+
+[Try the demo](PHASE6.md#try-the-demonstration) · [Read one image](PHASE6.md#read-one-image) · [Study and limitations](results/phase6/README.md) · [Frozen protocol](results/phase6/PROTOCOL.md)
+
 **Phase 5.1 audit.** The revised default beam reader recovered **307/322 intact targets (95.34%)** on 80 additional photos and made zero false complete claims. It recovered 940/962 intact targets on the earlier replay, up from 936. The Phase 5 command now checks alternative solver exports against fixed-call beam. Confidence scores remain uncalibrated.
 
 [Audit and Phase 6 handoff](results/phase51/README.md) · [Run the reader](PHASE5.md#read-one-image) · [Independent results](results/phase51/default.csv)
