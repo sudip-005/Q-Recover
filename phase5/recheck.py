@@ -2,7 +2,7 @@
 
 import argparse
 import csv
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from .fixtures import PER_SOURCE, SPLITS
@@ -23,12 +23,25 @@ def check(root):
     expected = {f"{s}-{k}" for s in SPLITS for k in range(0, PER_SOURCE, 10)}
     if set(records) != {*runs(), ("known", "beam", 42)}:
         raise ValueError("Incomplete arm set")
-    for rows in records.values():
+    aligned = {}
+    for config, rows in records.items():
         if len(rows) != len(expected) or {r["group"] for r in rows} != expected:
             raise ValueError("Incomplete photo groups")
         for r in rows:
             c = r["counts"]
-            if c["intact"] + c["damaged"] != 60 or not 0 <= c["exact"] <= c["intact"]:
+            if config[0] != "known":
+                basis = tuple(
+                    c[k] for k in ("intact", "damaged", "rank_top1", "rank_joins")
+                )
+                if aligned.setdefault(r["group"], basis) != basis:
+                    raise ValueError("Unpaired group counts")
+            if (
+                any(v < 0 for v in c.values())
+                or c["intact"] + c["damaged"] != 60
+                or c["exact"] > c["intact"]
+                or c["rank_top1"] > c["rank_joins"]
+                or c["wrong"] + c["exact"] > 60
+            ):
                 raise ValueError("Impossible group counts")
 
     def verify_csv(name, rows):
@@ -40,6 +53,13 @@ def check(root):
             if any(str(v) != stored[k] for k, v in expected_row.items()):
                 raise ValueError(f"Inconsistent result in {name}")
 
+    fresh = []
+    for regime, method, seed in runs():
+        totals = Counter()
+        for row in records[regime, method, seed]:
+            totals.update(row["counts"])
+        fresh.append({"regime": regime, "method": method, "seed": seed, **totals})
+    verify_csv("fresh.csv", fresh)
     paired = []
     for regime in REGIMES:
         for method in (*METHODS, "phase42"):
@@ -66,6 +86,15 @@ def check(root):
                 {
                     "source": src,
                     "metric": metric,
+                    **{
+                        f"{prefix}_{key}": sum(r["counts"][field] for r in arm)
+                        for prefix, arm in zip(("known", "fresh"), arms, strict=True)
+                        for key, field in (
+                            ("n", denom),
+                            ("hits", metric),
+                            ("wrong", "wrong"),
+                        )
+                    },
                     **interval([arms[0]], [arms[1]], metric, denom),
                 }
             )

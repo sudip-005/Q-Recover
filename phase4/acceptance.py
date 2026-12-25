@@ -37,20 +37,22 @@ def invalid_xmp(data):
     return None
 
 
-def withheld(results, headers, probs, blocks, chunks, inspect):
+def withheld(results, headers, probs, blocks, chunks, inspect, *, vetoes=None):
     """Veto invalid metadata and contested continuations before writing.
 
     Only unresolved headers can contest a run. A stop or diffuse alternatives
     cannot establish ownership. Reserve physical clusters, not node IDs, to
     cover different boundary hypotheses for the same run.
     """
-    flags = {}
+    flags = dict(vetoes or {})
     owners = {}
     for head, (path, size) in results.items():
         data = b"".join(chunks[i] for i in path)[:size]
         offset = invalid_xmp(data)
         if offset is not None:
             flags[head] = {"reason": "invalid_xmp", "metadata_offset": offset}
+            continue
+        if head in flags:
             continue
         for a, b in itertools.pairwise(path):
             p = next(logp for node, logp in probs[a] if node == b)

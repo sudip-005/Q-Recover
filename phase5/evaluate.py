@@ -17,13 +17,49 @@ from phase4.evaluate import check
 from phase4.prefix_eval import verify
 
 from .fixtures import cohort
-from .reader import MODELS, label, runs
+from .reader import CALLS, MILLISECONDS, MODELS, PINNED, label, runs
 
 LOCK = PROJECT / "results/phase5"
 
 
+def validate_report(report, config):
+    regime, method, _seed = config
+    if tuple(report[k] for k in ("regime", "method", "seed")) != config:
+        raise ValueError("Unexpected run")
+    if report.get("checkpoints") != PINNED or report.get("policy") != "beam-512-v1":
+        raise ValueError("Unexpected scorer or acceptance policy")
+    limit = {"time": MILLISECONDS, "calls": CALLS, "reference": None}[regime]
+    if report["limit"] != limit:
+        raise ValueError("Unexpected budget")
+    logs = report["search"]
+    if method == "phase42":
+        if logs:
+            raise ValueError("Reference should not report capped search")
+        return
+    outputs = {r["header"]: r["status"] for r in report["outputs"]}
+    if (
+        len(logs) != len(outputs)
+        or len(outputs) != len(report["outputs"])
+        or {r["header"]: r["status"] for r in logs} != outputs
+    ):
+        raise ValueError("Missing or duplicate search log")
+    for r in logs:
+        if (
+            type(r["evaluations"]) is not int
+            or r["evaluations"] < 0
+            or (regime == "calls" and r["evaluations"] > CALLS)
+        ):
+            raise ValueError("Invalid evaluation count")
+        if r["status"] == "complete" and (
+            r["ambiguous"]
+            or r["score"] is None
+            or (method == "beam" and regime == "calls" and r["cut"])
+        ):
+            raise ValueError("Unsupported complete claim")
+
+
 def run(job):
-    item, out = job
+    item, out, single = job
     group, image, keys, _, e = item
     if digest(image.read_bytes()) != e["image_sha256"]:
         raise ValueError("Image changed")
@@ -45,26 +81,23 @@ def run(job):
             "--models",
             "/models",
             "--method",
-            "all",
+            "beam" if single else "all",
         ]
         subprocess.run(cmd, check=True, timeout=300, stdin=subprocess.DEVNULL)
         root = folder / "files"
         with np.load(root / "actions.npz", allow_pickle=False) as arrays:
             scores = digest(arrays["values"].tobytes())
         results = {}
-        for config in runs():
-            directory = root / label(config)
+        for config in [("calls", "beam", 42)] if single else runs():
+            directory = root if single else root / label(config)
             if not (directory / "actions.npz").samefile(root / "actions.npz"):
                 raise ValueError("Unpaired candidate or score arrays")
             row = check(item, directory, config[1])
             report = json.loads((directory / "report.json").read_text())
-            if tuple(report[k] for k in ("regime", "method", "seed")) != config:
-                raise ValueError("Unexpected run")
+            validate_report(report, config)
             logs = report["search"]
-            if config[0] == "calls" and any(
-                r["evaluations"] > report["limit"] for r in logs
-            ):
-                raise ValueError("Budget exceeded")
+            row["policy"] = report["policy"]
+            row["counts"]["confirmation_seconds"] = report["confirmation_seconds"]
             row["scores"] = scores
             row["counts"].update(
                 search_seconds=sum(r["seconds"] for r in logs),
@@ -90,14 +123,14 @@ def run(job):
     return group, e["case"], image.stem
 
 
-def evaluate(items, out, jobs):
+def evaluate(items, out, jobs, *, single=False):
     verify(MODELS)
     if not items or len({i[1].stem for i in items}) != len(items):
         raise ValueError("Empty or repeated volume")
     out.mkdir(parents=True, mode=0o700, exist_ok=False)
     with ProcessPoolExecutor(jobs) as pool:
         rows = []
-        for row in pool.map(run, [(item, out) for item in items]):
+        for row in pool.map(run, [(item, out, single) for item in items]):
             rows.append(row)
             print(len(rows), *row, flush=True)
     save(out / "index.json", rows)
@@ -111,12 +144,17 @@ if __name__ == "__main__":
         "--validation", type=Path, nargs=3, metavar=("PILOT", "B35", "DATA4")
     )
     g.add_argument("--fresh", type=Path)
-    p.add_argument("--seal", type=Path, default=LOCK / "seal.json")
+    g.add_argument("--confirmation", type=Path)
+    p.add_argument("--seal", type=Path)
     p.add_argument("--jobs", type=int, default=3)
     a = p.parse_args()
-    items = (
-        volumes(*a.validation, "validation")
-        if a.validation
-        else cohort(a.fresh, a.seal)
-    )
-    evaluate(list(items), a.out, a.jobs)
+    if a.validation:
+        items = volumes(*a.validation, "validation")
+    else:
+        sealed = LOCK / ("confirmation.json" if a.confirmation else "seal.json")
+        items = cohort(
+            a.fresh or a.confirmation,
+            a.seal or sealed,
+            confirmation=bool(a.confirmation),
+        )
+    evaluate(list(items), a.out, a.jobs, single=bool(a.confirmation))

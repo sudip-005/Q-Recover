@@ -52,6 +52,10 @@ def check(item, folder, method):
     group, image, keys, photos, e = item
     raw = image.read_bytes()
     bits = bitmap(image)
+    if folder.is_symlink() or any(
+        p.is_symlink() or not p.is_file() for p in folder.iterdir()
+    ):
+        raise ValueError("Unexpected output type")
     r = json.loads((folder / "report.json").read_text())
     if (
         digest(raw) != e["image_sha256"]
@@ -64,7 +68,10 @@ def check(item, folder, method):
         ref = (keys / (p["sha256"] + ".jpg")).read_bytes()
         if digest(ref) != p["sha256"]:
             raise ValueError("Changed original")
-        truth[t["clusters"][0] * BLOCK] = (ref, t)
+        h = t["clusters"][0] * BLOCK
+        if h in truth:
+            raise ValueError("Duplicate target header")
+        truth[h] = (ref, t)
     c = Counter(
         images=1,
         targets=len(truth),
@@ -94,10 +101,16 @@ def check(item, folder, method):
         c.update({"rank_" + k: v for k, v in scores.items()})
         c["eligible_joins"] = counts["joins"]
         c["initial_hits"] = counts["initial"]
+    seen = set()
     for record in r["outputs"]:
-        if record["status"] == "rejected":
-            continue
         h = record["header"]
+        if h in seen:
+            raise ValueError("Duplicate decision")
+        seen.add(h)
+        if record["status"] == "rejected":
+            if record.get("extents") or "name" in record:
+                raise ValueError("Rejected output has file data")
+            continue
         name = record["name"]
         if h in exported or name in names or Path(name).name != name:
             raise ValueError("Duplicate output")

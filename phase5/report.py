@@ -116,6 +116,13 @@ def aggregate(rows):
         "no_accepted_path",
     ):
         result["miss_" + k] = misses[k]
+    if any("policy" in r for r in rows):
+        if {r.get("policy") for r in rows} != {"beam-512-v1"}:
+            raise ValueError("Mixed export policies")
+        result["policy"] = "beam-512-v1"
+        result["confirmation_seconds"] = round(totals["confirmation_seconds"], 6)
+        for reason in ("unconfirmed_path", "incomplete_search"):
+            result["miss_" + reason] = misses[reason]
     return result
 
 
@@ -292,6 +299,11 @@ def group_counts(records, known):
 def report(validation, fresh, known, out):
     dev = load(validation, 37)
     records = load(fresh, 144)
+    policies = {
+        r.get("policy") for d in (dev, records) for rows in d.values() for r in rows
+    }
+    if len(policies) != 1:
+        raise ValueError("Mixed export policies")
     seen = [r for f in sorted(known.glob("*.json")) for r in json.loads(f.read_text())]
     paired, by_case, comparisons = table(records, seen)
     out.mkdir(exist_ok=True, parents=True)

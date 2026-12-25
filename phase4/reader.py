@@ -32,7 +32,7 @@ def predict(g, method, models):
     return np.mean(result, axis=0)
 
 
-def search(raw, g, values, folder, *, cache=None):
+def search(raw, g, values, folder, *, cache=None, confirmation=None):
     """Use identical constraints, prefix evidence and beam budget for every ranker."""
     spans = g["spans"].tolist()
     chunks = [raw[a : a + n] for a, n in spans]
@@ -144,14 +144,69 @@ def search(raw, g, values, folder, *, cache=None):
         if len(results) == before:
             break
     records = export(
-        results, headers, probs, blocks, chunks, inspect, claimed, spans, folder
+        results,
+        headers,
+        probs,
+        blocks,
+        chunks,
+        inspect,
+        claimed,
+        spans,
+        folder,
+        confirmation=confirmation,
     )
     return records, len(memo) - initial_calls
 
 
-def export(results, headers, probs, blocks, chunks, inspect, claimed, spans, folder):
+def extent_key(extents):
+    """The physical byte sequence, independent of adjacent run boundaries."""
+    key = []
+    for offset, n in extents:
+        if n <= 0:
+            raise ValueError("Empty extent")
+        if key and sum(key[-1]) == offset:
+            key[-1] = (key[-1][0], key[-1][1] + n)
+        else:
+            key.append((offset, n))
+    return tuple(key)
+
+
+def path_extents(spans, path, size):
+    pieces = []
+    for i in path:
+        if size <= 0:
+            break
+        start, n = spans[i]
+        count = min(size, n)
+        pieces.append([start, count])
+        size -= count
+    if size:
+        raise ValueError("Short export")
+    return pieces
+
+
+def export(
+    results,
+    headers,
+    probs,
+    blocks,
+    chunks,
+    inspect,
+    claimed,
+    spans,
+    folder,
+    *,
+    confirmation=None,
+    vetoes=None,
+):
     """Shared Phase 4.2 acceptance checks and byte-for-byte export."""
-    flags = withheld(results, headers, probs, blocks, chunks, inspect)
+    flags = dict(vetoes or {})
+    if confirmation is not None:
+        for h, (path, size) in results.items():
+            key = extent_key(path_extents(spans, path, size))
+            if confirmation.get(h) != key:
+                flags.setdefault(h, {"reason": "unconfirmed_path"})
+    flags = withheld(results, headers, probs, blocks, chunks, inspect, vetoes=flags)
     for head in flags:
         path, _ = results.pop(head)
         for node in path:
@@ -170,16 +225,12 @@ def export(results, headers, probs, blocks, chunks, inspect, claimed, spans, fol
             )
             continue
         count = size or BLOCK
-        extents = []
+        extents = path_extents(spans, path, count)
         name = f"{head:012x}" + (".jpg" if size else ".partial")
-        with (folder / name).open("xb") as f:
-            for i in path:
-                n = min(len(chunks[i]), count)
-                extents.append([spans[i][0], n])
-                f.write(chunks[i][:n])
-                count -= n
-        if count:
-            raise ValueError("Short export")
+        if folder is not None:
+            with (folder / name).open("xb") as f:
+                for i, (_, n) in zip(path, extents, strict=False):
+                    f.write(chunks[i][:n])
         records.append(
             {
                 "header": head,

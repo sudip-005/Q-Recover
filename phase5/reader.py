@@ -16,37 +16,47 @@ from baseline import carve as jpeg
 from phase4.context import contextual
 from phase4.graph import BLOCK, read_volume
 from phase4.prefix_score import predict
-from phase4.reader import STOP, export
+from phase4.reader import STOP, export, extent_key, path_extents
 from phase4.reader import search as reference
 
 from .search import METHODS, SEEDS, Budget, State, solve
 
+PINNED = {
+    "prefix42.npz": "27fe96866a45233cb814d915b19a7a765c7587e3f31aa4a5c6e658cd6d7da7b5",
+    "prefix43.npz": "2bf20a82ef2a86a2454e28a318a0e9c28f5b88fd07b01f3cf670408260ddfab9",
+    "prefix44.npz": "146be8a57b92bf65548a982425f0f5e9337315affbc2dae575345508b7383d83",
+}
 CALLS = 512
 MILLISECONDS = 75
 MODELS = Path("results/phase41/models")
 REGIMES = ("calls", "time")
 
 
+def finalists(ends, spans):
+    """Find the two best distinct sequences of physical bytes."""
+    if not ends:
+        return None, None
+    best = ends[0]
+    key = extent_key(path_extents(spans, best.path, best.size))
+    for state in ends[1:]:
+        if key != extent_key(path_extents(spans, state.path, state.size)):
+            return best, state
+    return best, None
+
+
 def choose(ends, spans):
-    """Collapse physically identical reconstructions before the ambiguity test."""
-    seen = set()
-    for state in ends:
-        remaining = state.size
-        key = []
-        for i in state.path:
-            offset, n = spans[i]
-            key.append((offset, min(n, remaining)))
-            remaining -= n
-        if tuple(key) in seen:
-            continue
-        seen.add(tuple(key))
-        if len(seen) == 1:
-            best = state
-        else:
-            if best.quality - state.quality < jpeg.MIN_MARGIN:
-                return None
-            break
-    return best if seen else None
+    first, second = finalists(ends, spans)
+    if second and first.quality - second.quality < jpeg.MIN_MARGIN:
+        return None
+    return first
+
+
+def approved(records):
+    return {
+        r["header"]: extent_key(r["extents"])
+        for r in records
+        if r["status"] == "complete"
+    }
 
 
 class Graph:
@@ -76,9 +86,31 @@ class Graph:
         self.cache = cache
 
 
-def search(graph, folder, method, seed, regime, *, calls=CALLS, ms=MILLISECONDS):
-    if regime not in REGIMES or calls <= 0 or ms <= 0 or not math.isfinite(ms):
+def search(
+    graph,
+    folder,
+    method,
+    seed,
+    regime,
+    *,
+    calls=CALLS,
+    ms=MILLISECONDS,
+    confirmation=None,
+):
+    if (
+        method not in METHODS
+        or regime not in REGIMES
+        or type(calls) is not int
+        or calls <= 0
+        or ms <= 0
+        or not math.isfinite(ms)
+    ):
         raise ValueError("Invalid search budget")
+    primary = method == "beam" and regime == "calls" and calls == CALLS
+    extra = 0
+    if not primary and confirmation is None:
+        canonical, extra, _ = search(graph, None, "beam", 42, "calls")
+        confirmation = approved(canonical)
     claimed = set()
     memo = graph.cache.copy()
     chunks, blocks = graph.chunks, graph.blocks
@@ -176,7 +208,13 @@ def search(graph, folder, method, seed, regime, *, calls=CALLS, ms=MILLISECONDS)
             info["trials"] += trials
             info["passes"] += 1
             info["cut"] = budget.cut
+            winner, runner = finalists(ends, graph.spans)
             best = choose(ends, graph.spans)
+            info["runner_up_score"] = runner.quality if runner else None
+            info["margin"] = winner.quality - runner.quality if runner else None
+            info["stop_logp"] = graph.stop[winner.path[-1]] if winner else None
+            info["candidate_bytes"] = winner.size if winner else None
+            info["candidate_runs"] = len(winner.path) if winner else None
             info["terminals"] = len(ends)
             info["score"] = ends[0].quality if ends else None
             info["ambiguous"] = bool(ends and not best)
@@ -194,8 +232,26 @@ def search(graph, folder, method, seed, regime, *, calls=CALLS, ms=MILLISECONDS)
         claimed,
         graph.spans,
         folder,
+        confirmation=confirmation,
+        vetoes={
+            h: {"reason": "incomplete_search"}
+            for h in results
+            if primary and logs[h]["cut"]
+        },
     )
-    return records, len(memo) - len(graph.cache), list(logs.values())
+    for r in records:
+        log = logs[r["header"]]
+        log["status"] = r["status"]
+        log["decision"] = r.get("reason") or (
+            "accepted"
+            if r["status"] == "complete"
+            else "ambiguous"
+            if log["ambiguous"]
+            else "budget"
+            if log["cut"]
+            else "no_valid_path"
+        )
+    return records, extra + len(memo) - len(graph.cache), list(logs.values())
 
 
 def runs():
@@ -213,6 +269,20 @@ def label(config):
 def recover(image, out, models, configs, *, calls=CALLS, ms=MILLISECONDS):
     # Reserve a clean batch directory before reusing its shared action file.
     # Otherwise a pre-existing actions.npz could misidentify the scored graph.
+    if (
+        not configs
+        or len(set(configs)) != len(configs)
+        or any(
+            len(c) != 3
+            or type(c[2]) is not int
+            or (
+                c != ("reference", "phase42", 0)
+                and (c[0] not in REGIMES or c[1] not in METHODS)
+            )
+            for c in configs
+        )
+    ):
+        raise ValueError("Invalid comparison configuration")
     if len(configs) > 1:
         out.mkdir(parents=True, exist_ok=False)
     start = time.perf_counter()
@@ -220,10 +290,21 @@ def recover(image, out, models, configs, *, calls=CALLS, ms=MILLISECONDS):
     digest = hashlib.sha256(raw).hexdigest()
     cache = {}
     g = contextual(raw, cache)
-    values = predict(g, "prefix", models)
+    values = predict(g, "prefix", models, expected=PINNED)
     graph = Graph(raw, g, values, cache)
     base = time.perf_counter() - start
     probes = int(g["calls"]) + int(g["context_calls"])
+    guard_seconds = 0.0
+    guard_probes = 0
+    confirmation = None
+    if any(
+        (regime, method, calls) != ("calls", "beam", CALLS)
+        for regime, method, _ in configs
+    ):
+        tick = time.perf_counter()
+        trusted, guard_probes, _ = search(graph, None, "beam", 42, "calls")
+        confirmation = approved(trusted)
+        guard_seconds = time.perf_counter() - tick
     order = list(configs)
     random.Random(digest).shuffle(order)
     for config in order:
@@ -231,12 +312,23 @@ def recover(image, out, models, configs, *, calls=CALLS, ms=MILLISECONDS):
         folder = out / label(config) if len(order) > 1 else out
         folder.mkdir(parents=True, exist_ok=False)
         start = time.perf_counter()
+        primary = (regime, method, calls) == ("calls", "beam", CALLS)
+        guard = None if primary else confirmation
         if method == "phase42":
-            records, n = reference(raw, g, values, folder, cache=cache)
+            records, n = reference(
+                raw, g, values, folder, cache=cache, confirmation=guard
+            )
             log = []
         else:
             records, n, log = search(
-                graph, folder, method, seed, regime, calls=calls, ms=ms
+                graph,
+                folder,
+                method,
+                seed,
+                regime,
+                calls=calls,
+                ms=ms,
+                confirmation=guard,
             )
         elapsed = time.perf_counter() - start
         report = {
@@ -247,10 +339,13 @@ def recover(image, out, models, configs, *, calls=CALLS, ms=MILLISECONDS):
             "limit": (calls if regime == "calls" else ms if regime == "time" else None),
             "outputs": records,
             "search": log,
-            "probes": n + probes,
+            "probes": n + probes + (0 if primary else guard_probes),
+            "confirmation_seconds": 0.0 if primary else guard_seconds,
+            "policy": "beam-512-v1",
+            "checkpoints": PINNED,
             "base_seconds": base,
             "search_export_seconds": elapsed,
-            "seconds": base + elapsed,
+            "seconds": base + elapsed + (0 if primary else guard_seconds),
             "peak_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
         }
         if folder != out and (out / "actions.npz").exists():

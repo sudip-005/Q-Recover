@@ -1,5 +1,8 @@
 """Portable scoring for matching edge-local and directed prefix models."""
 
+import hashlib
+import io
+
 import numpy as np
 
 SEEDS = (42, 43, 44)
@@ -69,13 +72,19 @@ def forward(arr, w):
     return linear("out", np.maximum(0, linear("hidden", a))).ravel()
 
 
-def predict(g, method, models):
+def predict(g, method, models, *, expected=None):
     if method not in METHODS:
         raise ValueError("Unknown prefix ranker")
     arr = features(g)
     scores = []
     for seed in SEEDS:
-        with np.load(models / f"{method}{seed}.npz", allow_pickle=False) as f:
+        name = f"{method}{seed}.npz"
+        blob = (models / name).read_bytes()
+        if expected is not None and hashlib.sha256(blob).hexdigest() != expected.get(
+            name
+        ):
+            raise ValueError("Unexpected checkpoint " + name)
+        with np.load(io.BytesIO(blob), allow_pickle=False) as f:
             if ("send.weight" in f.files) != (method == "prefix"):
                 raise ValueError("Checkpoint architecture does not match")
             scores.append(forward(arr, dict(f)))
