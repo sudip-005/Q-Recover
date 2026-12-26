@@ -1,12 +1,15 @@
 """Post-run verification. Reference files must never be mounted during blind recovery."""
 
 import argparse
+import itertools
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
 import numpy as np
 
+from baseline.carve import continuity
 from benchmark.pilot import digest, save
 from benchmark.score import photorec, verify_copy
 from benchmark.volume import BLOCK, allocated, bitmap
@@ -67,17 +70,48 @@ def check_damage(raw, bits, truth, case):
             raise ValueError("Unexpected bit count")
 
 
-def source_checks(raw, record, data, bits, used):
+def source_checks(raw, record, data, bits, used, occupied):
     verify_copy(raw, record, data)
     segments = set()
     for a, n in record["extents"]:
         segments.update(range(a // BLOCK, (a + n - 1) // BLOCK + 1))
     invalid = bool(segments & used) or any(allocated(bits, i) for i in segments)
-    used.update(segments)
+    occupied.update(segments)
     return invalid
 
 
-def verify_files(root, raw, bits, rows, truth, tool):
+def embedded_previews(root, raw, truth, names):
+    """Record thumbnail sidecars with all possible byte matches, never infer their origin."""
+    audit = []
+    for name in names:
+        match = re.fullmatch(r"t([0-9]+)\.jpg", name)
+        path = root / name
+        if not match or not path.is_file() or path.is_symlink():
+            raise ValueError("Unknown PhotoRec sidecar")
+        parent = int(match.group(1)) * 512
+        data = path.read_bytes()
+        ref, _ = truth.get(parent, (b"", None))
+        if not data or ref.find(data) <= 0 or data not in raw:
+            raise ValueError("Unverified embedded preview")
+        matches = []
+        start = raw.find(data)
+        while start >= 0:
+            matches.append(start)
+            start = raw.find(data, start + 1)
+        audit.append(
+            {
+                "name": name,
+                "parent_header": parent,
+                "bytes": len(data),
+                "sha256": digest(data),
+                "possible_offsets": matches,
+                "original_offset": ref.index(data),
+            }
+        )
+    return audit
+
+
+def verify_files(root, raw, bits, rows, truth, tool, previews=()):
     seen = set()
     used = set()
     names = set()
@@ -109,7 +143,13 @@ def verify_files(root, raw, bits, rows, truth, tool):
             status != "partial" or tool != "index" or not r["parts"] or "name" in r
         ):
             raise ValueError("Unexpected salvage")
+        # Two retained pieces may use disjoint sectors of one cluster.
+        # Other files cannot claim any cluster belonging to this file.
+        occupied = set()
+        spans = []
+        end = 0
         for part in r.get("parts", [r]):
+            spans.extend((a, a + n) for a, n in part["extents"])
             name = part["name"]
             path = root / name
             if (
@@ -132,12 +172,16 @@ def verify_files(root, raw, bits, rows, truth, tool):
                 data,
                 bits,
                 used,
+                occupied,
             ):
                 counts["allocation_or_reuse"] += 1
                 if tool in ("index", "repeat", "review"):
                     raise ValueError("Invalid allocation")
             if status == "partial":
                 pos = part.get("file_offset", 0)
+                if pos < end:
+                    raise ValueError("Overlapping logical ranges")
+                end = pos + len(data)
                 correct = (
                     ref is not None and pos >= 0 and ref[pos : pos + len(data)] == data
                 )
@@ -171,6 +215,10 @@ def verify_files(root, raw, bits, rows, truth, tool):
                         counts["read_exact" if equal else "read_wrong"] += 1
                     if "copy_conflicts" in r:
                         counts["copy_exact" if equal else "copy_wrong"] += 1
+        used.update(occupied)
+        spans.sort()
+        if any(a < previous for (_, previous), (a, _) in itertools.pairwise(spans)):
+            raise ValueError("Overlapping physical ranges")
         if status == "partial":
             counts["partial"] += 1
             if "parts" in r:
@@ -178,7 +226,7 @@ def verify_files(root, raw, bits, rows, truth, tool):
                 counts["localized_original_bytes"] += len(ref) if ref is not None else 0
     ignore = {"report.json", "report.xml", "index.html", "actions.npz"}
     existing = {str(p.relative_to(root)) for p in root.rglob("*") if p.is_file()}
-    if existing - ignore != names:
+    if existing - ignore != names | {x["name"] for x in previews}:
         raise ValueError("Unreported export")
     counts.update(
         exact=len(exact),
@@ -211,9 +259,13 @@ def score(item, folder, tool, control=None):
     record["wrapper_peak_kib"] = record.pop("peak_kib", None)
     if "failure" in timing:
         return record
+    previews = []
     if tool == "photorec":
         root = folder / "photorec/pr.1"
-        rows = list(photorec(root))
+        extra = []
+        rows = list(photorec(root, sidecars=extra))
+        previews = embedded_previews(root, raw, truth, extra)
+        record["embedded_previews"] = previews
     else:
         root = folder / ("qrecover" if tool == "baseline" else "files")
         result = json.loads((root / "report.json").read_bytes())
@@ -236,7 +288,11 @@ def score(item, folder, tool, control=None):
             record["beam_peak_kib"] = result["beam"]["peak_kib"]
             record["beam_seconds"] = result["beam"]["seconds"]
             record["actions_sha256"] = digest((root / "actions.npz").read_bytes())
-    counts, exact, outcomes = verify_files(root, raw, bitmap(image), rows, truth, tool)
+    counts, exact, outcomes = verify_files(
+        root, raw, bitmap(image), rows, truth, tool, previews
+    )
+    if previews:
+        counts["extra_previews"] = len(previews)
     if tool == "review":
         with np.load(root / "actions.npz", allow_pickle=False) as f:
             graph = dict(f)
@@ -249,9 +305,13 @@ def score(item, folder, tool, control=None):
             top1=ranks["top1"],
         )
         obstacles = {}
-        for h, (_, target) in truth.items():
+        for h, (reference, target) in truth.items():
             if h not in exact and not target["damaged"]:
                 reason = obstacle(by_header.get(h), target, graph)
+                # Secondary check only. Preserve the original graph/log category.
+                if continuity(reference)[0] != len(reference):
+                    counts["strict_reference_rejected"] += 1
+                    record.setdefault("strict_reference_rejected", []).append(h)
                 obstacles[h] = reason
                 counts[reason] += 1
         record["obstacles"] = obstacles

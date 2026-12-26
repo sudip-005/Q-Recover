@@ -2,6 +2,10 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
+**Phase 7 · First locked evaluation.** Q-Recover reconstructed **721/743 intact placements (97.04%)** across 83 primary NTFS images. The wave used 225 held-out photos and 16 additional copy-control images. Single-bit damage still yielded 54 incorrect full candidates. Blind warnings caught two. A trusted pre-loss index localized all 54, retaining 99.12% of their bytes as separate verified ranges. **Automatic acceptance remains disabled without independent verification.**
+
+[Results and limitations](results/phase7/README.md) · [Compare acquisitions](PHASE7.md#check-conflicting-observations) · [Verified two-read repair](PHASE7.md#verified-repair-after-the-freeze) · [Reproduce the tables](PHASE7.md#reproduce-or-audit)
+
 **Phase 6.1 silent corruption audit.** With a trusted pre-loss block index, the reader isolated all 190 incorrect candidates on the new bit-damage workloads and preserved 99.20% of their bytes as separate verified ranges. The visual warning alone caught only 6 of 190. Automatic acceptance remains disabled without independent verification. A separate metadata check now warns about suspect joins inside JPEG application segments.
 
 [Run the demo and reader](PHASE61.md) · [Results and limitations](results/phase61/README.md) · [Frozen protocol](results/phase61/PROTOCOL.md)
@@ -30,7 +34,7 @@ Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recogni
 
 [Results and overfitting checks](results/phase4/README.md) · [Run the GNN reader](PHASE4.md#run-the-selected-reader) · [Frozen checkpoints](results/phase4/models/) · [Workload results](results/phase4/fresh.csv)
 
-**Phase 3.5 follow-up.** On 80 new photos across eight layouts, byte-exact recovery improved from 397 to 432 of 434 intact targets (99.54%). No damaged target was marked complete. After investigating the two misses, a further fix recovered both on replay. The 20-photo reserve remains unused.
+**Phase 3.5 follow-up.** On 80 new photos across eight layouts, byte-exact recovery improved from 397 to 432 of 434 intact targets (99.54%). No damaged target was marked complete. After investigating the two misses, a further fix recovered both on replay. The 20-photo reserve was subsequently evaluated in Phase 7.
 
 [Follow-up report and limitations](results/phase35/followup/README.md) · [Results by layout](results/phase35/followup/summary.csv) · [Evaluation history](results/phase35/followup/PROTOCOL.md)
 
@@ -86,7 +90,7 @@ The reader opens the image read-only, looks up the file in the NTFS Master File 
 | 3 | Implement carving and compare with PhotoRec | Passed |
 | 3.5 | Test boundaries, damage, shuffled joins and independent photos | Follow-up complete |
 | 4 | [Train and evaluate a graph neural network for fragment joins](PHASE4.md) | [Generalization follow-up complete](results/phase41/README.md) |
-| 5 | Compare quantum-inspired search with classical solvers using the frozen prefix scorer | Next |
-| 6 | Calibrate confidence and integrate recovery | Planned |
-| 7 | Evaluate on held-out disk images | Planned |
+| 5 | Compare quantum-inspired search with classical solvers using the frozen prefix scorer | [Evaluated](PHASE5.md) |
+| 6 | Calibrate confidence and integrate recovery | [Review and verification available](PHASE61.md) |
+| 7 | Evaluate on held-out disk images | [Wave 1 complete](results/phase7/README.md) · Camera-disjoint testing pending |
 | 8 | Publish methods, limitations and reproducible results | Planned |

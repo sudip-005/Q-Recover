@@ -231,3 +231,44 @@ def test_bundle_integrity(tmp_path):
     p.write_bytes(b"changed")
     with pytest.raises(ValueError, match="evidence"):
         check(tmp_path, tmp_path / "out")
+
+
+def test_unlisted_preview_requires_independent_verification(tmp_path):
+    from benchmark.score import photorec
+    from phase7.score import embedded_previews
+
+    (tmp_path / "report.xml").write_text("<dfxml/>")
+    name = "t0000008.jpg"
+    (tmp_path / name).write_bytes(b"preview")
+    with pytest.raises(ValueError, match="Unreported"):
+        list(photorec(tmp_path))
+    extra = []
+    assert not list(photorec(tmp_path, sidecars=extra))
+    assert extra == [name]
+    raw = b"preview---preview"
+    (row,) = embedded_previews(tmp_path, raw, {4096: (b"parent-preview", {})}, extra)
+    assert row["possible_offsets"] == [0, 10]
+    with pytest.raises(ValueError, match="Unverified"):
+        embedded_previews(tmp_path, raw, {}, extra)
+    with pytest.raises(ValueError, match="Unknown"):
+        embedded_previews(tmp_path, raw, {}, ["arbitrary.jpg"])
+
+
+def test_salvage_allows_disjoint_sectors_only(tmp_path):
+    from phase7.score import verify_files
+
+    data = b"a" * 4096
+    files = []
+    for off in (0, 1024):
+        (tmp_path / str(off)).write_bytes(data[:512])
+        files.append({"name": str(off), "file_offset": off, "extents": [[off, 512]]})
+    r = {"header": 0, "status": "partial", "parts": files, "extents": []}
+    args = (tmp_path, data, bytes(1), [r], {0: (data, {"damaged": [0]})}, "index")
+    assert verify_files(*args)[0]["salvaged_bytes"] == 1024
+    files[1]["extents"] = [[256, 512]]
+    with pytest.raises(ValueError, match="physical"):
+        verify_files(*args)
+    files[1]["extents"] = [[1024, 512]]
+    files[1]["file_offset"] = 256
+    with pytest.raises(ValueError, match="logical"):
+        verify_files(*args)

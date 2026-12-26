@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 from .volume import BLOCK
 
 
-def photorec(folder):
+def photorec(folder, *, sidecars=None):
     """Clip PhotoRec's cluster-rounded DFXML extents to the actual file length."""
     xml = ElementTree.parse(folder / "report.xml")
     reported = set()
@@ -34,8 +34,11 @@ def photorec(folder):
             "status": "complete",
             "extents": extents,
         }
-    if {p.name for p in folder.iterdir()} - {"report.xml"} != reported:
+    actual = {p.name for p in folder.iterdir()} - {"report.xml"}
+    if reported - actual or (actual != reported and sidecars is None):
         raise ValueError("Unreported PhotoRec output")
+    if sidecars is not None:
+        sidecars.extend(sorted(actual - reported))
 
 
 def joins(row, missing):
