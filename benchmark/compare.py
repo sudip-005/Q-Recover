@@ -15,11 +15,15 @@ from .blind import sandbox
 OPTIONS = "partition_none,fileopt,everything,disable,jpg,enable,freespace,search"
 
 
-def launch(image, dest, keys, engine):
+def launch(image, dest, keys, engine, *, profiler=None, whole=False):
     if engine == "photorec":
         dest = dest / "photorec"
         dest.mkdir()
     cmd = sandbox(image, [keys]) + ["--bind", str(dest), "/out"]
+    prefix = []
+    if profiler is not None:
+        cmd += ["--ro-bind", str(profiler.resolve()), "/rss.py"]
+        prefix = [sys.executable, "-B", "/rss.py"]
     if engine == "baseline":
         src = Path(__file__).resolve().parents[1] / "baseline"
         for name in ("__init__.py", "__main__.py", "carve.py", "decoder.so"):
@@ -27,6 +31,7 @@ def launch(image, dest, keys, engine):
         cmd += [
             "--chdir",
             "/",
+            *prefix,
             sys.executable,
             "-B",
             "-m",
@@ -59,12 +64,13 @@ def launch(image, dest, keys, engine):
             "--setenv",
             "LD_LIBRARY_PATH",
             "/deps",
+            *prefix,
             "/photorec",
             "/d",
             "pr",
             "/cmd",
             "/volume.img",
-            OPTIONS,
+            OPTIONS.replace("freespace", "wholespace") if whole else OPTIONS,
         ]
     start = time.monotonic()
     subprocess.run(

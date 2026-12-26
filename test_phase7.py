@@ -99,3 +99,135 @@ def test_raw_gap(tmp_path):
     run(path, folder)
     (record,) = json.loads((folder / "report.json").read_text())["outputs"]
     assert (folder / record["name"]).read_bytes() == data
+
+
+@pytest.mark.skipif(not shutil.which("mkntfs"), reason="needs NTFS utilities")
+def test_verified_complementary_reads(tmp_path):
+    from phase6.catalog import make_index
+    from phase7.reconcile import reconcile, replay
+
+    image, _, pos, originals = build(tmp_path / "demo")
+    path = tmp_path / "ref.jpg"
+    path.write_bytes(originals[0])
+    index = tmp_path / "blocks.json"
+    index.write_bytes(make_index([path]))
+    # These are different damaged, decodable observations. Neither is the original.
+    raw = bytearray(image.read_bytes())
+    raw[pos[0] + 100] ^= 1
+    image.write_bytes(raw)
+    other = tmp_path / "other"
+    second = bytearray(raw)
+    second[pos[0] + 100] ^= 1
+    second[pos[0] + 1400] ^= 2
+    other.write_bytes(second)
+    out = tmp_path / "result"
+    report = reconcile(image, other, index, out)
+    (verified,) = [r for r in report["outputs"] if r["status"] == "complete"]
+    assert verified["reason"] == "complementary_reads"
+    assert {r["acquisition"] for r in verified["sources"]} == {0, 1}
+    assert (
+        replay([raw, second], verified["sources"])
+        == originals[0]
+        == (out / verified["name"]).read_bytes()
+    )
+    assert len(list(out.glob("*.jpg"))) == 1
+    assert not any(
+        r["status"] == "complete" and r["blind_status"] != "review"
+        for r in report["outputs"]
+    )
+    with pytest.raises(FileExistsError):
+        reconcile(image, other, index, out)
+    other.write_bytes(raw)
+    repeated = reconcile(image, other, index, tmp_path / "persistent")
+    assert all(r["status"] == "withheld" for r in repeated["outputs"])
+
+
+def test_ambiguous_two_read_match(tmp_path):
+    from phase6.catalog import Catalog, make_index
+    from phase7.reconcile import choose, replay
+
+    a = sample(7)
+    b = bytearray(a)
+    b[100] ^= 1
+    c = bytearray(a)
+    c[200] ^= 1
+    files = [tmp_path / "a", tmp_path / "b"]
+    for p, data in zip(files, [a, b], strict=True):
+        p.write_bytes(data)
+    catalog = Catalog(make_index(files))
+    assert choose(c, a, catalog) is None
+    assert choose(a, c, catalog) == (a, [])
+    with pytest.raises(ValueError):
+        replay(
+            [a, b],
+            [{"acquisition": 1, "source_offset": 0, "file_offset": 1, "bytes": 2}],
+        )
+
+
+def test_paired_bootstrap_and_zero_denominators():
+    from phase7.report import interval
+
+    assert interval({"a-1": (1, 10), "b-2": (2, 20)}) == {
+        "points": 10,
+        "low": 10,
+        "high": 10,
+    }
+    with pytest.raises(ValueError):
+        interval({"a-1": (1, 0)})
+
+
+def test_audit_rejects_duplicate_or_changed_volume():
+    from phase7.audit import audit
+
+    seal = {"images": {"trial.img": "ok"}}
+    row = {"tool": "review", "volume": "trial", "hash": "ok"}
+    with pytest.raises(ValueError, match="repeated"):
+        audit([row, row], seal)
+    with pytest.raises(ValueError, match="Changed"):
+        audit([{**row, "hash": "altered"}], seal)
+    with pytest.raises(ValueError, match="bundle"):
+        audit([row], seal)
+
+
+def test_provenance_short_tail_and_reordered_clusters():
+    from phase7.reconcile import provenance, replay
+
+    a = b"x" * 4096 + b"a" * 4096
+    b = b"b" * 4096 + b"y" * 4096
+    sections = provenance([[4096, 4096], [0, 53]], 4149, [[3584, 565]])
+    assert replay([a, b], sections) == b"a" * 3584 + b"y" * 512 + b"b" * 53
+    assert [r["file_offset"] for r in sections] == [0, 3584, 4096]
+
+
+def test_changed_labels_and_unsupported_claim(tmp_path):
+    from phase7.score import check_damage, verify_files
+
+    data = b"file"
+    truth = {0: (data, {"clusters": [0], "damaged": [0]})}
+    with pytest.raises(ValueError, match="bit count"):
+        check_damage(b"xxxx", bytes(1), truth, "single")
+    with pytest.raises(ValueError, match="Mismatch"):
+        check_damage(data, bytes(1), truth, "single")
+    (tmp_path / "candidate").write_bytes(data)
+    record = {
+        "header": 0,
+        "status": "complete",
+        "name": "candidate",
+        "extents": [[0, 4]],
+    }
+    with pytest.raises(ValueError, match="Blind acceptance"):
+        verify_files(tmp_path, data, bytes(1), [record], truth, "review")
+    with pytest.raises(ValueError, match="allocation"):
+        verify_files(tmp_path, data, b"\1", [record], truth, "review")
+
+
+def test_bundle_integrity(tmp_path):
+    from benchmark.pilot import save
+    from phase7.check import check, inventory
+
+    p = tmp_path / "observation"
+    p.write_bytes(b"original")
+    save(tmp_path / "inventory.json", inventory(tmp_path))
+    p.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="evidence"):
+        check(tmp_path, tmp_path / "out")

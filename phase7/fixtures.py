@@ -180,7 +180,7 @@ def build(pilot, b35, archives, prior, out):
     )
 
 
-def items(root, seal=RESULTS / "seal.json"):
+def items(root, seal):
     index = json.loads(seal.read_bytes())
     keys = root / "private"
     groups = json.loads(verified(keys / "wave.json", index["wave"]))
