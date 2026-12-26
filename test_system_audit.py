@@ -205,3 +205,75 @@ def test_catalog_cannot_claim_ambiguous_or_live_clusters(tmp_path):
     assert not placements(raw, bytes(1), catalog)
     assert not placements(raw, b"\x03", catalog)
     assert list(placements(raw, b"\x01", catalog).values()) == [4096]
+
+
+def test_nested_app_is_a_separate_origin_advisory():
+    from phase6.corroboration import annotate_previews
+
+    child = sample(34)[4096:8192]
+    body = bytes(4096 - 6) + child
+    raw = b"\xff\xd8\xff\xe1" + (len(body) + 2).to_bytes(2, "big") + body
+    outer = {"header": 0, "status": "partial"}
+    inner = {
+        "header": 4096,
+        "extents": [[4096, 4096]],
+        "status": "review",
+        "warning": False,
+    }
+    annotate_previews([outer, inner], raw, bytes(1))
+    assert inner["possible_preview_of"] == [
+        {"header": 0, "marker": "APP1", "file_offset": 4096}
+    ]
+    assert not inner["warning"] and inner["status"] == "review"
+    inner.pop("possible_preview_of")
+    annotate_previews([outer, inner], raw, b"\x01")
+    assert "possible_preview_of" not in inner
+
+
+def test_recheck_rejects_relabelled_review():
+    from phase7.audit import verify_outcomes
+
+    record = {
+        "tool": "baseline",
+        "outputs": [{"header": 0, "status": "complete"}],
+        "outcomes": [
+            {
+                "header": 0,
+                "status": "complete",
+                "exact": False,
+                "warning": False,
+                "target": True,
+                "damaged": True,
+            }
+        ],
+        "counts": {"full": 1, "wrong": 1, "wrong_damaged": 1},
+    }
+    verify_outcomes(record)
+    record["counts"].update(exact=1, wrong=0)
+    with pytest.raises(ValueError, match="totals"):
+        verify_outcomes(record)
+
+
+def test_budget_rejects_invalid_numbers():
+    from phase5.search import Budget
+
+    for kw in (
+        {"calls": True},
+        {"calls": 1.5},
+        {"seconds": float("nan")},
+        {"seconds": float("inf")},
+    ):
+        with pytest.raises(ValueError):
+            Budget(**kw)
+
+
+def test_strict_raw_reader_keeps_equally_valid_copies_unresolved(tmp_path):
+    data = sample(14)
+    start = 12 * 512
+    tail = data[start:] + bytes((-len(data)) % 512)
+    source = tmp_path / "disk"
+    source.write_bytes(data[:start] + bytes(512) + tail + bytes(512) + tail)
+    raw_run(source, tmp_path / "recovered")
+    (record,) = json.loads((tmp_path / "recovered/report.json").read_bytes())["outputs"]
+    assert record["status"] == "rejected"
+    assert record["plausible_paths"] >= 2 and record["warning"]

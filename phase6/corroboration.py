@@ -19,7 +19,7 @@ def read_again(image, comparison, raw, bits):
     if len(raw) != len(other) or raw[:STEP] != other[:STEP]:
         raise ValueError("Acquisitions have different lengths or NTFS boot sectors")
     volume = NTFS(io.BytesIO(other))
-    if volume.cluster_size != BLOCK or volume_bitmap(volume,len(other)) != bits:
+    if volume.cluster_size != BLOCK or volume_bitmap(volume, len(other)) != bits:
         raise ValueError("Allocation map changed between acquisitions")
     return other
 
@@ -111,3 +111,42 @@ def annotate(rows, folder, raw, comparison):
             row["read_conflicts"] = changed
             row.setdefault("prior_reason", row["reason"])
             row.update(warning=True, reason="read_conflict")
+
+
+def annotate_previews(rows, raw, bits):
+    """Advisory only. Physical containment cannot prove logical ownership."""
+    from baseline.carve import MAX_BYTES, header_segments
+    from benchmark.volume import allocated
+    from phase4.reader import extent_key
+
+    review = {}
+    for r in rows:
+        if r["status"] not in ("review", "complete"):
+            continue
+        spans = extent_key(r["extents"])
+        if len(spans) == 1:
+            review[r["header"]] = spans[0][1]
+    for parent in rows:
+        h = parent["header"]
+        if not any(h < a < h + MAX_BYTES for a in review):
+            continue
+        for marker, start, end in header_segments(memoryview(raw)[h : h + MAX_BYTES]):
+            if not 0xE0 <= marker <= 0xEF:
+                continue
+            for child, n in review.items():
+                if (
+                    h + start <= child
+                    and child + n <= h + end
+                    and not any(
+                        allocated(bits, k)
+                        for k in range(h // BLOCK, (child + n - 1) // BLOCK + 1)
+                    )
+                ):
+                    row = next(r for r in rows if r["header"] == child)
+                    row.setdefault("possible_preview_of", []).append(
+                        {
+                            "header": h,
+                            "marker": f"APP{marker - 0xE0}",
+                            "file_offset": child - h,
+                        }
+                    )

@@ -2,6 +2,8 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
+**[System audit across Phases 1–7](AUDIT.md).** All 240 tests passed and 99 NTFS replays matched the archived decisions. On 32 additional photos, blind review recovered **20/32** exactly. A separate recovery mode with a trusted pre-loss index recovered **32/32** intact and saved **99.49%** of bytes as verified ranges after single-bit damage. Blind recovery still produced incorrect candidates. Automatic acceptance remains disabled without independent verification.
+
 **Phase 7 · First locked evaluation.** Q-Recover reconstructed **721/743 intact placements (97.04%)** across 83 primary NTFS images. The wave used 225 held-out photos and 16 additional copy-control images. Single-bit damage still yielded 54 incorrect full candidates. Blind warnings caught two. A trusted pre-loss index localized all 54, retaining 99.12% of their bytes as separate verified ranges. **Automatic acceptance remains disabled without independent verification.**
 
 [Results and limitations](results/phase7/README.md) · [Compare acquisitions](PHASE7.md#check-conflicting-observations) · [Verified two-read repair](PHASE7.md#verified-repair-after-the-freeze) · [Reproduce the tables](PHASE7.md#reproduce-or-audit)
@@ -92,5 +94,5 @@ The reader opens the image read-only, looks up the file in the NTFS Master File 
 | 4 | [Train and evaluate a graph neural network for fragment joins](PHASE4.md) | [Generalization follow-up complete](results/phase41/README.md) |
 | 5 | Compare quantum-inspired search with classical solvers using the frozen prefix scorer | [Evaluated](PHASE5.md) |
 | 6 | Calibrate confidence and integrate recovery | [Review and verification available](PHASE61.md) |
-| 7 | Evaluate on held-out disk images | [Wave 1 complete](results/phase7/README.md) · Camera-disjoint testing pending |
+| 7 | Evaluate on held-out disk images | [Wave 1 complete](results/phase7/README.md) · [System audit and camera-tag check](AUDIT.md) · Device independence unproven |
 | 8 | Publish methods, limitations and reproducible results | Planned |

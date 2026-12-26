@@ -19,7 +19,7 @@ from phase5.reader import MODELS
 from recover import volume_bitmap
 
 from .catalog import MAX_INDEX, Catalog, bounded, salvage, sha
-from .corroboration import annotate, read_again
+from .corroboration import annotate, annotate_previews, read_again
 from .metadata import locate, suspect_clusters
 from .model import estimate, matrix
 from .observe import observe
@@ -238,6 +238,8 @@ def recover(image, out, known_sha256=None, *, block_index=None, compare_image=No
         )
         if known is None:
             annotate(outputs, stage, raw, second)
+        # Separate origin advisory, independent of recovery and confidence.
+        annotate_previews(outputs, raw, bits)
         counts = Counter(r["status"] for r in outputs)
         report = {
             "schema": "phase6-review-v2",
