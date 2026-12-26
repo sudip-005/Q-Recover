@@ -70,7 +70,13 @@ def estimate(model, x):
         or not np.isfinite(np.r_[mu, s, w]).all()
     ):
         raise ValueError("Corrupt model")
-    return sigmoid(np.clip((x - mu) / s, -5, 5) @ w[1:] + w[0])
+    x = np.asarray(x, dtype=float)
+    if x.ndim != 2 or x.shape[1] != n or not np.isfinite(x).all():
+        raise ValueError("Invalid estimator inputs")
+    logits = np.clip((x - mu) / s, -5, 5) @ w[1:] + w[0]
+    if not np.isfinite(logits).all():
+        raise ValueError("Non-finite model output")
+    return sigmoid(logits)
 
 
 def choose_cut(prob, y, groups):

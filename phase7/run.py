@@ -42,7 +42,17 @@ def launch(image, keys, folder, tool, other=None, *, profiler=None):
     cmd = isolated(image, folder, keys)
     for part in ("phase7",) if tool == "raw" else MOUNTS:
         cmd += ["--ro-bind", str(PROJECT / part), "/" + part]
-    if tool == "raw":
+    if tool == "direct":
+        cmd += [
+            "--ro-bind",
+            str(PROJECT / "phase7"),
+            "/phase7",
+            "--ro-bind",
+            str(other.resolve()),
+            "/reference",
+        ]
+        args = ["phase7.indexed", "/volume.img", "/reference", "/out/files"]
+    elif tool == "raw":
         args = ["phase7.raw"]
     else:
         args = ["phase6.reader", "/volume.img", "/out/files"]

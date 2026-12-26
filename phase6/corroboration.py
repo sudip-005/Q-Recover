@@ -7,6 +7,7 @@ from dissect.ntfs import NTFS
 
 from benchmark.volume import BLOCK
 from phase4.graph import read_volume
+from recover import volume_bitmap
 
 from .catalog import STEP, sha
 
@@ -18,7 +19,7 @@ def read_again(image, comparison, raw, bits):
     if len(raw) != len(other) or raw[:STEP] != other[:STEP]:
         raise ValueError("Acquisitions have different lengths or NTFS boot sectors")
     volume = NTFS(io.BytesIO(other))
-    if volume.cluster_size != BLOCK or volume.mft.get("$Bitmap").open().read() != bits:
+    if volume.cluster_size != BLOCK or volume_bitmap(volume,len(other)) != bits:
         raise ValueError("Allocation map changed between acquisitions")
     return other
 

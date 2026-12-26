@@ -132,6 +132,8 @@ def reconcile(image, comparison, index, out):
             with (stage / name).open("xb") as f:
                 f.write(data)
         (stage / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+        if sha(bounded(index, MAX_INDEX)) != catalog.digest:
+            raise ValueError("Reference changed before export")
         if any(
             read_volume(p) != raw
             for p, raw in zip((image, comparison), reads, strict=True)

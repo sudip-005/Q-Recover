@@ -16,11 +16,12 @@ from benchmark.volume import BLOCK, allocated
 from phase4.graph import read_volume
 from phase5.evidence import candidates
 from phase5.reader import MODELS
+from recover import volume_bitmap
 
 from .catalog import MAX_INDEX, Catalog, bounded, salvage, sha
 from .corroboration import annotate, read_again
 from .metadata import locate, suspect_clusters
-from .model import accepted, estimate, matrix
+from .model import estimate, matrix
 from .observe import observe
 from .runtime import MODEL_SHA, load_model
 from .screen import screen
@@ -102,14 +103,12 @@ def decide(record, log, model, known, data):
                 )
                 return row
             row.update(reason="inventory_match")
-        elif accepted(p, model["threshold"]):
-            row.update(reason="threshold_met")
         else:
             row.update(
                 status="review",
                 reason="no_validated_threshold"
                 if model["threshold"] is None
-                else "below_threshold",
+                else "independent_check_required",
             )
     elif record["status"] != "partial":
         raise ValueError("Unexpected recovery status")
@@ -148,7 +147,7 @@ def recover(image, out, known_sha256=None, *, block_index=None, compare_image=No
         if sha(raw) != beam["source_sha256"]:
             raise ValueError("Source changed during recovery")
         validated = dict(candidates(beam))
-        bits = NTFS(io.BytesIO(raw)).mft.get("$Bitmap").open().read()
+        bits = volume_bitmap(NTFS(io.BytesIO(raw)), len(raw))
         logs = {log["header"]: log for log in beam.pop("search")}
         # Reserve every beam claim in advance, including later headers.
         reserved = {
@@ -210,6 +209,10 @@ def recover(image, out, known_sha256=None, *, block_index=None, compare_image=No
                     row.update(warning=True, reason="metadata_anomaly")
             if "name" in row:
                 check_bytes(raw, bits, row, payload, final_used)
+            if row.get("parts"):
+                # Reserve the original cluster map once. Both retained ranges can
+                # occupy different sectors of one physical cluster.
+                check_bytes(raw, bits, r, payload, final_used)
             for part in row.get("parts", []):
                 a, n = part["file_offset"], part["bytes"]
                 data = payload[a : a + n]
@@ -262,6 +265,12 @@ def recover(image, out, known_sha256=None, *, block_index=None, compare_image=No
         (stage / "report.json").write_text(
             json.dumps(report, indent=2, allow_nan=False) + "\n"
         )
+        reference = block_index if block_index is not None else known_sha256
+        if (
+            reference is not None
+            and sha(bounded(reference, MAX_INDEX)) != inventory_sha
+        ):
+            raise ValueError("Reference changed before export")
         if read_volume(image) != raw or (
             second is not None and read_volume(compare_image) != second
         ):

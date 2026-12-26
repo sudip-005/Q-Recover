@@ -28,7 +28,7 @@ PINNED = {
 }
 CALLS = 512
 MILLISECONDS = 75
-MODELS = Path("results/phase41/models")
+MODELS = Path(__file__).resolve().parents[1] / "results/phase41/models"
 REGIMES = ("calls", "time")
 
 
@@ -70,7 +70,7 @@ class Graph:
                 self.headers[start].append(i)
         self.probs = defaultdict(list)
         self.impossible = set()
-        if not np.isfinite(values).all():
+        if np.shape(values) != (g["edges"].shape[1],) or not np.isfinite(values).all():
             raise ValueError("Non-finite link score")
         for k, (i, j) in enumerate(g["edges"].T.tolist()):
             self.probs[i].append((j, float(values[k])))
@@ -102,6 +102,8 @@ def search(
         or regime not in REGIMES
         or type(calls) is not int
         or calls <= 0
+        or type(ms) not in (float, int)
+        or type(seed) is not int
         or ms <= 0
         or not math.isfinite(ms)
     ):
@@ -226,8 +228,13 @@ def search(
             info["ambiguous"] = bool(ends and not best)
             if best:
                 results[head] = (best.path, best.size)
-                for i in best.path:
-                    claimed.update(blocks[i])
+                # A cut search cannot reserve a continuation against later headers.
+                # Reserve only actual exported clusters, never unconsumed slack.
+                if not (primary and info["cut"]):
+                    for offset, count in path_extents(
+                        graph.spans, best.path, best.size
+                    ):
+                        claimed.update(range(offset, offset + count, BLOCK))
     records = export(
         results,
         graph.headers,

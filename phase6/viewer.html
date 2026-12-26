@@ -115,6 +115,7 @@ const node=(tag,parent,text,cls)=>{
 }
 const statuses={all:"All",complete:"Complete",review:"Review",partial:"Partial",rejected:"Rejected"}
 const reasons={
+ independent_check_required:["Independent check required","The study score cannot verify file integrity. Compare against an independent reference."],
  copy_conflict:["Conflicting copies","Two nearly identical decodable candidates differ in a short interval. Neither is trusted. Compare the offsets below."],
  read_conflict:["Acquisitions disagree","At least one exported sector differs on the second read. The bytes shown come from the first acquisition. Neither read establishes the original."],
  indexed_metadata:["Metadata verified from disk","The block index located a unique replacement for suspect metadata in unused source clusters. The complete JPEG matches the trusted digest."],

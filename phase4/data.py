@@ -203,6 +203,8 @@ def prepare(pilot, previous, fresh, out, split, jobs=4, augment=(), context=Fals
         return {
             "name": image.stem,
             "group": group,
+            # Private provenance is written after inference, never into the graph.
+            "subjects": [[p["sha256"], p["pixel_hash"], p["dhash"]] for p in _photos],
             "case": e["case"],
             "nodes": len(g["x"]),
             "actions": len(y),

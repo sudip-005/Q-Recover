@@ -36,18 +36,21 @@ def enrich(g, raw, cache=None):
     active = defaultdict(list)
     calls = 0
     for i in np.flatnonzero(g["x"][:, 0]):
+        if calls >= LIMIT:
+            break
         status, seam = jpeg.continuity(parts[i])
         calls += 1
         if cache is not None:
             cache[(int(i),)] = (status, seam)
         if status == 0:
-            active[i].append((seam, (), (i,), parts[i], blocks[i]))
+            active[i].append((seam, (), (i,), blocks[i]))
     for _ in range(jpeg.MAX_RUNS - 1):
         if not active or calls >= LIMIT:
             break
         pending = defaultdict(list)
         for root, states in active.items():
-            for prior, history, path, data, used in states:
+            for prior, history, path, used in states:
+                data = b"".join(parts[i] for i in path)
                 for k, j in actions[path[-1]]:
                     if calls >= LIMIT:
                         break
@@ -80,7 +83,7 @@ def enrich(g, raw, cache=None):
                         messages.append((int(status > 0), height, inc, depth))
                     if status == 0:
                         pending[root].append(
-                            (seam, history + (k,), path + (j,), buf, used | blocks[j])
+                            (seam, history + (k,), path + (j,), used | blocks[j])
                         )
                         if len(pending[root]) > PREFIXES:
                             pending[root].sort(key=lambda x: (x[0], x[1]))
