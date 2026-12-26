@@ -18,6 +18,7 @@ from phase5.evidence import candidates
 from phase5.reader import MODELS
 
 from .catalog import MAX_INDEX, Catalog, bounded, salvage, sha
+from .corroboration import annotate, read_again
 from .metadata import locate, suspect_clusters
 from .model import accepted, estimate, matrix
 from .observe import observe
@@ -117,10 +118,16 @@ def decide(record, log, model, known, data):
     return row
 
 
-def recover(image, out, known_sha256=None, *, block_index=None):
+def recover(image, out, known_sha256=None, *, block_index=None, compare_image=None):
     start = time.perf_counter()
     model = load_model()
     limit = warning_limit()
+    if compare_image is not None and (
+        known_sha256 is not None or block_index is not None
+    ):
+        raise ValueError(
+            "Run acquisition comparison separately from trusted verification"
+        )
     if known_sha256 is not None and block_index is not None:
         raise ValueError("Use one reference inventory")
     if block_index is not None:
@@ -221,9 +228,17 @@ def recover(image, out, known_sha256=None, *, block_index=None):
                 with (stage / row["name"]).open("xb") as f:
                     f.write(payload)
             outputs.append(row)
+        second = (
+            None
+            if compare_image is None
+            else read_again(image, compare_image, raw, bits)
+        )
+        if known is None:
+            annotate(outputs, stage, raw, second)
         counts = Counter(r["status"] for r in outputs)
         report = {
             "schema": "phase6-review-v2",
+            "comparison_sha256": sha(second) if second is not None else None,
             "warning_cutoff": limit,
             "warnings": sum(r.get("warning", False) for r in outputs),
             "reference_mode": "blocks"
@@ -247,6 +262,10 @@ def recover(image, out, known_sha256=None, *, block_index=None):
         (stage / "report.json").write_text(
             json.dumps(report, indent=2, allow_nan=False) + "\n"
         )
+        if read_volume(image) != raw or (
+            second is not None and read_volume(compare_image) != second
+        ):
+            raise ValueError("Acquisition changed before export")
         for entry in sorted(stage.iterdir(), key=lambda p: p.name == "index.html"):
             entry.rename(out / entry.name)
     return report
@@ -257,6 +276,11 @@ if __name__ == "__main__":
     p.add_argument("image", type=Path)
     p.add_argument("out", type=Path)
     group = p.add_mutually_exclusive_group()
+    group.add_argument(
+        "--compare-image",
+        type=Path,
+        help="Separate acquisition of the same stationary volume",
+    )
     group.add_argument(
         "--block-index",
         type=Path,

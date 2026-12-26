@@ -115,6 +115,8 @@ const node=(tag,parent,text,cls)=>{
 }
 const statuses={all:"All",complete:"Complete",review:"Review",partial:"Partial",rejected:"Rejected"}
 const reasons={
+ copy_conflict:["Conflicting copies","Two nearly identical decodable candidates differ in a short interval. Neither is trusted. Compare the offsets below."],
+ read_conflict:["Acquisitions disagree","At least one exported sector differs on the second read. The bytes shown come from the first acquisition. Neither read establishes the original."],
  indexed_metadata:["Metadata verified from disk","The block index located a unique replacement for suspect metadata in unused source clusters. The complete JPEG matches the trusted digest."],
  metadata_anomaly:["Suspect metadata join","A separate fragment inside a metadata segment looks like unrelated disk bytes. The displayed pixels cannot verify the metadata."],
  visual_anomaly:["Possible corruption","The decoder finished, but a local discontinuity stood out. A natural edge can also trigger this warning. Compare against a trusted copy."],
@@ -144,6 +146,10 @@ if(study.demo)$("mode").textContent="Synthetic demo"
 $("report").href=study.json||"report.json"
 $("foot").textContent="Source SHA-256"
 node("code",$("foot"),study.source_sha256)
+if(study.comparison_sha256){
+ node("p",$("foot"),"Second acquisition SHA-256")
+ node("code",$("foot"),study.comparison_sha256)
+}
 const controls={}
 for(const [key,title] of Object.entries(statuses)){
  const btn=controls[key]=node("button",$("filters"),title)
@@ -218,7 +224,7 @@ function detail(){
    const v=r.visual_check
    if(v.score==null)field("Visual screen","Unavailable")
    else if(v.score>study.warning_cutoff)field("Inspect "+v.channel,v.check==="row"?"Row "+v.y:"Block ("+v.x+", "+v.y+")")
-   else field("Visual screen","No alert · Unverified")
+   else field("Visual screen","No visual alert · Unverified")
  }
  if(r.parts){
    const files=node("div",wrap,null,"downloads")
@@ -278,6 +284,12 @@ function detail(){
   toggle.onclick=()=>{decimal=!decimal;ranges()}
   ranges()
  }
+ if(r.warning&&r.read_conflicts){
+    node("h3",wrap,"Disputed source sectors · "+r.read_conflicts.length)
+    for(const d of r.read_conflicts.slice(0,20))node("code",wrap,"File "+hex(d.file_offset)+" · Disk "+hex(d.source_offset)+" · "+d.bytes+" bytes")
+    if(r.read_conflicts.length>20)node("p",wrap,"All offsets are in report.json.")
+ }
+ for(const c of r.copy_conflicts||[])node("code",wrap,"Compare "+hex(c.other_header)+" · File "+hex(c.file_offset)+" · "+c.span+" bytes")
  const more=node("details",wrap)
  node("summary",more,"Verification details")
  if(r.sha256||r.candidate_sha256){
