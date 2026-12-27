@@ -120,6 +120,11 @@ def trial(
         "report": report,
     }
     save(dest / "observation.json", record)
+    if arm == "intact-review":
+        save(
+            folder / "references.json",
+            {str(h): digest(data) for h, (data, _) in truth.items()},
+        )
 
 
 def group_run(job):
