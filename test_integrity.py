@@ -122,3 +122,104 @@ def test_allocated_clusters_never_used(signing):
     assert not list(extents(data, b"\x01" + bytes(31)))
     assert not list(extents(data, b"\x04" + bytes(31)))
     assert not list(extents(data[1:], bytes(32)))
+
+
+def test_signed_restore_command_and_no_failed_output(signing, tmp_path):
+    from phase6.protect import run
+
+    keys = tmp_path / "keys"
+    run("keygen", keys)
+    src, protected, dest = [tmp_path / k for k in ["a.jpg", "b.jpg", "c.jpg"]]
+    src.write_bytes(sample(8))
+    run("protect", key=keys / "signing.key", source=src, out=protected)
+    original = protected.read_bytes()
+    protected.write_bytes(flip(original, 0, 3))
+    with pytest.raises(ValueError):
+        run("restore", key=keys / "trusted.pub", source=protected, out=dest)
+    assert not dest.exists()
+    protected.write_bytes(flip(original, 0))
+    report = run("restore", key=keys / "trusted.pub", source=protected, out=dest)
+    assert (
+        dest.read_bytes() == src.read_bytes() and report["status"] == "verified_repair"
+    )
+
+
+def test_protected_disk_reads_without_touching_input(signing, tmp_path):
+    import shutil
+
+    from benchmark.volume import BLOCK, allocated, bitmap, format_volume
+    from phase6.protect import protect
+    from phase6.signed_volume import recover
+
+    if not shutil.which("mkntfs"):
+        pytest.skip("Needs mkntfs")
+    source = tmp_path / "fixture.img"
+    format_volume(source)
+    bits = bitmap(source)
+    base = next(
+        j
+        for j in range(1, 3800)
+        if not any(allocated(bits, c) for c in range(j, j + 100))
+    )
+    pub = tmp_path / "trusted.pub"
+    pub.write_bytes(signing.public_key().public_bytes_raw())
+    with source.open("r+b") as f:
+        for i, mask in enumerate([0, 1, 3]):
+            f.seek((base + 30 * i) * BLOCK)
+            f.write(flip(protect(sample(i), signing), 0, mask))
+    before = source.read_bytes()
+    out = tmp_path / "out"
+    report = recover(source, pub, out)
+    assert report["failed_verifications"] == 1
+    assert [r["status"] for r in report["outputs"]] == [
+        "verified_original",
+        "verified_repair",
+    ]
+    assert [(out / r["name"]).read_bytes() for r in report["outputs"]] == [
+        sample(0),
+        sample(1),
+    ]
+    with pytest.raises(FileExistsError):
+        recover(source, pub, out)
+    assert source.read_bytes() == before
+
+
+def test_unverified_decisions_and_missing_controls_cannot_pass(signing):
+    from phase7.report73 import check_alert, fragments, signed
+
+    with pytest.raises(ValueError):
+        check_alert(
+            {
+                "detail": {"supported": False, "alert": False},
+                "old": True,
+                "alert": False,
+            }
+        )
+    entry = {
+        "references": {"1": "a"},
+        "outcomes": [{"header": 1, "target": True, "status": "complete"}],
+    }
+    with pytest.raises(ValueError):
+        fragments([{"clean": entry}], "clean")
+    with pytest.raises(ValueError):
+        signed(
+            [
+                {
+                    "ref": "abc",
+                    "stored": "def",
+                    "header": 4096,
+                    "intact_control": True,
+                    "refused": {
+                        "wrong_key": True,
+                        "two_bits": True,
+                        "record_damage": True,
+                    },
+                    "export": {
+                        "original_sha256": "bogus",
+                        "input_sha256": "def",
+                        "header": 4096,
+                    },
+                    "exact": True,
+                }
+            ]
+        )

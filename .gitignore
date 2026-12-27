@@ -17,3 +17,4 @@ baseline/decoder.so
 *.tgz
 *.tar.gz
 *.partial
+signing.key
