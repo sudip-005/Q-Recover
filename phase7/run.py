@@ -42,7 +42,12 @@ def launch(image, keys, folder, tool, other=None, *, profiler=None):
     cmd = isolated(image, folder, keys)
     for part in ("phase7",) if tool == "raw" else MOUNTS:
         cmd += ["--ro-bind", str(PROJECT / part), "/" + part]
-    if tool == "direct":
+    if tool == "signed":
+        cmd += ["--ro-bind", str(other.resolve()), "/trust"]
+        args = ["phase6.signed_volume", "/volume.img", "/trust", "/out/files"]
+    elif tool == "screen73":
+        args = ["phase6.forensics", "/volume.img", "/out/files"]
+    elif tool == "direct":
         cmd += [
             "--ro-bind",
             str(PROJECT / "phase7"),
@@ -56,7 +61,9 @@ def launch(image, keys, folder, tool, other=None, *, profiler=None):
         args = ["phase7.raw"]
     else:
         args = ["phase6.reader", "/volume.img", "/out/files"]
-        if tool == "deep":
+        if tool != "forensic":
+            args.append("--legacy-warnings")
+        if tool in ("deep", "forensic"):
             args.append("--deep")
         elif tool == "consensus":
             for k, path in enumerate(other):

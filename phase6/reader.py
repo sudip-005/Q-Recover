@@ -126,6 +126,7 @@ def recover(
     compare_image=None,
     deep=False,
     read_set=None,
+    legacy_warnings=False,
 ):
     if read_set is not None:
         if compare_image is not None:
@@ -289,6 +290,10 @@ def recover(
                 mark(outputs, consensus)
         if known is None:
             annotate(outputs, stage, raw, second)
+        if known is None and not legacy_warnings:
+            from .forensics import annotate as assess
+
+            assess(outputs, stage)
         # Separate origin advisory, independent of recovery and confidence.
         annotate_previews(outputs, raw, bits)
         counts = Counter(r["status"] for r in outputs)
@@ -350,6 +355,11 @@ if __name__ == "__main__":
         "--deep",
         action="store_true",
         help="Retry fragmented JPEG metadata and run additional integrity checks",
+    )
+    p.add_argument(
+        "--legacy-warnings",
+        action="store_true",
+        help="Reproduce the pre-7.3 visual warning study",
     )
     group = p.add_mutually_exclusive_group()
     group.add_argument(

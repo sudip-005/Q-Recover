@@ -115,6 +115,7 @@ const node=(tag,parent,text,cls)=>{
 }
 const statuses={all:"All",complete:"Complete",review:"Review",partial:"Partial",rejected:"Rejected"}
 const reasons={
+ frequency_anomaly:["Inspect this area","The scan has an unusual block or brightness shift. A natural edge can trigger the same warning."],
  residue_conflict:["Possible conflicting fragment","Another free cluster matches an adjacent scan sector but disagrees by one bit here. Either version could be wrong."],
  metadata_retry:["Metadata reassembled","A unique path passed the additional JPEG checks. The contents remain unverified."],
  embedded_preview:["Embedded preview","The reconstructed parent contains this thumbnail. It was excluded as a separate photo."],
@@ -239,11 +240,17 @@ function detail(){
  if(r.dc_shift&&r.reason==="dc_shift")field("Inspect "+r.dc_shift.channel,"Row "+r.dc_shift.y+" from column "+r.dc_shift.x)
  if(r.residue_conflict)field("Compare offsets",hex(r.residue_conflict.source_offset)+" and "+hex(r.residue_conflict.other_offset))
  if(r.consensus_sectors)field("Disputed sectors",r.consensus_sectors.map(s=>hex(s.offset)).join(", "))
+ if(r.forensics){
+    const f=r.forensics
+    if(!f.supported)field("Block analysis","Unavailable")
+    else if(f.alert)field("Inspect "+f.peak.channel,"Column "+f.peak.x+" · Row "+f.peak.y)
+    if(!r.warning)node("p",article,"Small changes to a single JPEG block can pass every visual check. Confirm this file independently before relying on it.","warn")
+ }
  if(r.visual_check){
    const v=r.visual_check
    if(v.score==null)field("Visual screen","Unavailable")
    else if(v.score>study.warning_cutoff)field("Inspect "+v.channel,v.check==="row"?"Row "+v.y:"Block ("+v.x+", "+v.y+")")
-   else field("Visual screen","No visual alert · Unverified")
+   else if(!r.forensics?.alert)field("Visual screen","No visual alert · Unverified")
  }
  if(r.parts){
    const files=node("div",wrap,null,"downloads")
