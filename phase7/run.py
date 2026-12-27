@@ -56,7 +56,13 @@ def launch(image, keys, folder, tool, other=None, *, profiler=None):
         args = ["phase7.raw"]
     else:
         args = ["phase6.reader", "/volume.img", "/out/files"]
-        if tool in ("repeat", "index"):
+        if tool == "deep":
+            args.append("--deep")
+        elif tool == "consensus":
+            for k, path in enumerate(other):
+                cmd += ["--ro-bind", str(path.resolve()), f"/read{k}"]
+            args += ["--read-set", "/read0", "/read1"]
+        elif tool in ("repeat", "index"):
             cmd += ["--ro-bind", str(other.resolve()), "/reference"]
             args += [
                 "--compare-image" if tool == "repeat" else "--block-index",

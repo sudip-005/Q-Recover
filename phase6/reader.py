@@ -117,7 +117,22 @@ def decide(record, log, model, known, data):
     return row
 
 
-def recover(image, out, known_sha256=None, *, block_index=None, compare_image=None):
+def recover(
+    image,
+    out,
+    known_sha256=None,
+    *,
+    block_index=None,
+    compare_image=None,
+    deep=False,
+    read_set=None,
+):
+    if read_set is not None:
+        if compare_image is not None:
+            raise ValueError("Choose one acquisition mode")
+        deep = True
+    if deep and (known_sha256 is not None or block_index is not None):
+        raise ValueError("Run deep blind review separately from trusted verification")
     start = time.perf_counter()
     model = load_model()
     limit = warning_limit()
@@ -142,8 +157,21 @@ def recover(image, out, known_sha256=None, *, block_index=None, compare_image=No
         stage.mkdir()
         for kind in SUFFIX:
             (stage / kind).mkdir()
-        beam = observe(image, folder, MODELS)
-        raw = read_volume(image)
+        consensus = None
+        if read_set is not None:
+            from .consensus import acquire, mark
+
+            paths = [image, *read_set]
+            raw, consensus = acquire(paths)
+            source = work / "consensus.img"
+            consensus["source"] = sha(raw)
+            source.write_bytes(raw)
+        else:
+            source = image
+        beam = observe(source, folder, MODELS)
+        raw = read_volume(source)
+        if consensus is not None and sha(raw) != consensus["source"]:
+            raise ValueError("Consensus source changed")
         if sha(raw) != beam["source_sha256"]:
             raise ValueError("Source changed during recovery")
         validated = dict(candidates(beam))
@@ -236,6 +264,29 @@ def recover(image, out, known_sha256=None, *, block_index=None, compare_image=No
             if compare_image is None
             else read_again(image, compare_image, raw, bits)
         )
+        residue = None
+        if deep:
+            from .deep import refine
+            from .residue import inspect
+            from .shift import CUTOFF, shift
+
+            annotate_previews(outputs, raw, bits)
+            refine(raw, bits, outputs, stage, limit, check_bytes)
+            checked = set()
+            for row in outputs:
+                row.pop("possible_preview_of", None)
+                if "name" in row:
+                    data = (stage / row["name"]).read_bytes()
+                    if sha(data) != row["sha256"]:
+                        raise ValueError("Changed review output")
+                    check_bytes(raw, bits, row, data, checked)
+                    if row["status"] == "review":
+                        row["dc_shift"] = dc = shift(data)
+                        if dc and dc["score"] > CUTOFF:
+                            row.update(warning=True, reason="dc_shift")
+            residue = inspect(outputs, stage, raw, bits)
+            if consensus is not None:
+                mark(outputs, consensus)
         if known is None:
             annotate(outputs, stage, raw, second)
         # Separate origin advisory, independent of recovery and confidence.
@@ -243,6 +294,9 @@ def recover(image, out, known_sha256=None, *, block_index=None, compare_image=No
         counts = Counter(r["status"] for r in outputs)
         report = {
             "schema": "phase6-review-v2",
+            "deep": deep,
+            "consensus": consensus,
+            "residue_check": residue,
             "comparison_sha256": sha(second) if second is not None else None,
             "warning_cutoff": limit,
             "warnings": sum(r.get("warning", False) for r in outputs),
@@ -273,7 +327,13 @@ def recover(image, out, known_sha256=None, *, block_index=None, compare_image=No
             and sha(bounded(reference, MAX_INDEX)) != inventory_sha
         ):
             raise ValueError("Reference changed before export")
-        if read_volume(image) != raw or (
+        if consensus is not None:
+            if any(
+                sha(read_volume(path)) != h
+                for path, h in zip(paths, consensus["acquisitions"], strict=True)
+            ):
+                raise ValueError("Acquisition changed during comparison")
+        elif read_volume(image) != raw or (
             second is not None and read_volume(compare_image) != second
         ):
             raise ValueError("Acquisition changed before export")
@@ -286,7 +346,19 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image", type=Path)
     p.add_argument("out", type=Path)
+    p.add_argument(
+        "--deep",
+        action="store_true",
+        help="Retry fragmented JPEG metadata and run additional integrity checks",
+    )
     group = p.add_mutually_exclusive_group()
+    group.add_argument(
+        "--read-set",
+        type=Path,
+        nargs=2,
+        metavar=("SECOND", "THIRD"),
+        help="Use two further reads of a stationary volume with deep review",
+    )
     group.add_argument(
         "--compare-image",
         type=Path,

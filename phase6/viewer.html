@@ -115,6 +115,11 @@ const node=(tag,parent,text,cls)=>{
 }
 const statuses={all:"All",complete:"Complete",review:"Review",partial:"Partial",rejected:"Rejected"}
 const reasons={
+ residue_conflict:["Possible conflicting fragment","Another free cluster matches an adjacent scan sector but disagrees by one bit here. Either version could be wrong."],
+ metadata_retry:["Metadata reassembled","A unique path passed the additional JPEG checks. The contents remain unverified."],
+ embedded_preview:["Embedded preview","The reconstructed parent contains this thumbnail. It was excluded as a separate photo."],
+ dc_shift:["Possible brightness or color shift","Inspect the marked scan row. A natural scene edge can also cause a shift."],
+ read_disagreement:["Reads disagree","Each selected sector was observed in full. Every byte had support from at least two reads. Repeated errors may still be present."],
  independent_check_required:["Independent check required","The study score cannot verify file integrity. Compare against an independent reference."],
  copy_conflict:["Conflicting copies","Two nearly identical decodable candidates differ in a short interval. Neither is trusted. Compare the offsets below."],
  read_conflict:["Acquisitions disagree","At least one exported sector differs on the second read. The bytes shown come from the first acquisition. Neither read establishes the original."],
@@ -150,6 +155,10 @@ node("code",$("foot"),study.source_sha256)
 if(study.comparison_sha256){
  node("p",$("foot"),"Second acquisition SHA-256")
  node("code",$("foot"),study.comparison_sha256)
+}
+if(study.consensus){
+ node("p",$("foot"),"Three-read review. The source digest is for the combined image. Shared errors can survive every read.","warn")
+ for(const hash of study.consensus.acquisitions)node("code",$("foot"),hash)
 }
 const controls={}
 for(const [key,title] of Object.entries(statuses)){
@@ -222,9 +231,14 @@ function detail(){
  const dl=node("dl",article)
  function field(name,val){node("dt",dl,name);node("dd",dl,val)}
  field("Bytes exported",fmt(r.bytes||0))
- field("Decoder",r.evidence?"Full decode passed":"No verified file")
+ field("Decoder",r.evidence||r.status==="review"?"Full decode passed":"No verified file")
  field("Prefix evaluations",fmt(r.beam.evaluations)+" / "+study.beam.limit)
  field("Runner-up gap",r.beam.margin==null?"Unavailable":r.beam.margin.toFixed(3))
+ if(r.retry)field("Metadata search",r.retry.skipped?"Skipped":r.retry.cut?"Limit reached":r.retry.conflict?"Contested clusters":fmt(r.retry.probes)+" probes · "+r.retry.paths+" path(s)")
+ if(r.parent!=null)field("Parent header",hex(r.parent))
+ if(r.dc_shift&&r.reason==="dc_shift")field("Inspect "+r.dc_shift.channel,"Row "+r.dc_shift.y+" from column "+r.dc_shift.x)
+ if(r.residue_conflict)field("Compare offsets",hex(r.residue_conflict.source_offset)+" and "+hex(r.residue_conflict.other_offset))
+ if(r.consensus_sectors)field("Disputed sectors",r.consensus_sectors.map(s=>hex(s.offset)).join(", "))
  if(r.visual_check){
    const v=r.visual_check
    if(v.score==null)field("Visual screen","Unavailable")
@@ -306,7 +320,7 @@ function detail(){
     node("code",more,part.sha256)
  }
  if(r.beam.max_open_stop!=null&&r.beam.candidate_runs>1)node("p",more,"Highest stop probability on an open prefix · "+(100*r.beam.max_open_stop).toFixed(2)+"%")
- node("p",more,"The frozen model gives every full candidate the same study average of "+(100*study.study_base_rate).toFixed(2)+"%. This cannot measure the reliability of an individual file.")
+ if(!r.retry)node("p",more,"The frozen model gives every full candidate the same study average of "+(100*study.study_base_rate).toFixed(2)+"%. This cannot measure the reliability of an individual file.")
  node("p",more,"Offsets count bytes from zero. The highlighted source range has a minimum display width of three pixels.")
 }
 draw()
