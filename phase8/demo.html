@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Q-Recover · JPEG recovery lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f5f0;color:#142f39;font:16px/1.52 system-ui,sans-serif}
+main,.mast{width:min(1060px,92%);margin:auto}
+header{background:#112e39;color:white}.mast,.flex,.controls,.title{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.mast{padding:18px 0}.mast strong{font-size:20px;letter-spacing:-.7px}.mast strong:before{content:"◩";color:#81e6c3;margin-right:10px}
+.mini,.label,code,th{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase}
+.mini{color:#9ae5d1}.label{color:#397066}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,44px);line-height:1.12;letter-spacing:-1.6px;margin:28px 0 9px}
+.lead{max-width:790px;color:#415863;margin:0 0 21px}button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:0}
+button:focus-visible,summary:focus-visible{outline:3px solid #cf7018;outline-offset:3px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+nav button{border:1px solid #bacac7;border-radius:8px;background:#fff;padding:13px;text-align:left;font-weight:650}
+nav button span{font:13px monospace;color:#506c73;margin-right:12px}
+nav button[aria-pressed=true]{background:#163d49;color:white;border-color:#163d49}
+nav button[aria-pressed=true] span{color:#a2edcf}
+.controls{margin:18px 0 14px;flex-wrap:wrap}.controls>div{display:flex;background:#dfe8e4;border-radius:24px;padding:4px}
+.controls button{font-size:14px;padding:8px 17px;font-weight:650;border-radius:20px}
+.controls button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #294a4526}
+#panel{display:grid;grid-template-columns:1.1fr 1fr;border:1px solid #c8d3ce;border-radius:12px;overflow:hidden;background:white}
+figure{margin:0;background:#183946;position:relative;display:grid;place-items:center;min-height:300px;color:#c0dad9}
+figure img{width:100%;height:100%;object-fit:contain;grid-area:1/1}
+figcaption{position:absolute;bottom:12px;left:15px;font:12px monospace;padding:6px 9px;background:#0e222ed9;color:white;border-radius:5px}
+article{padding:24px 28px}h2{font-size:24px;line-height:1.2;letter-spacing:-.65px;margin:13px 0 10px}
+article p{color:#415863;font-size:15px;min-height:72px}
+.badge{display:inline-block;background:#fff0cf;color:#744106;font-size:13px;font-weight:bold;border-radius:5px;padding:5px 10px}
+.complete{color:#065f50;background:#dbf6eb}.rejected{color:#953319;background:#ffebe2}.partial{background:#e7e9f5;color:#3d4872}
+table{width:100%;text-align:left;border-collapse:collapse;margin-top:15px;font-size:14px}
+th{color:#53727a;letter-spacing:.5px;font-size:11px}td{font:13px monospace}td,th{border-bottom:1px solid #dae3e2;padding:6px 0}td:last-child,th:last-child{text-align:right}
+details{padding:14px 0}summary{cursor:pointer;font-weight:600;font-size:14px}code{letter-spacing:0;text-transform:none;overflow-wrap:anywhere;font-weight:400;display:block;padding:6px 0}
+footer{font-size:13px;color:#57686e;padding:16px 0 24px;border-top:1px solid #ccd8d7}
+#blank{display:grid;place-items:center;width:84%;text-align:center;gap:14px}#blank span{background:repeating-linear-gradient(115deg,#365967,#365967 5px,transparent 5px,transparent 10px);border-left:28px solid #85d6bc;height:40px;width:88%}
+[hidden]{display:none!important}
+@media(max-width:720px){#panel{grid-template-columns:1fr}figure{min-height:170px}nav button span{display:block}nav button{font-size:13px;padding:8px}nav{gap:6px}.controls{gap:6px}.controls button{font-size:13px;padding:8px 12px}.mini,.label{font-size:10px}article{padding:18px}.mast strong{font-size:17px}article p{min-height:0}}
+</style>
+</head>
+<body>
+<header><div class="mast"><strong>Q-Recover</strong><div class="mini">Phase 08 &nbsp; / &nbsp; Offline lab</div></div></header>
+<main>
+<h1>Can you trust a JPEG that opens?</h1>
+<p class="lead">Explore three recoveries from one synthetic NTFS image. Switch on the trusted file list to see which decisions change when the reader can check the original bytes.</p>
+<nav aria-label="Example"><button><span>01</span>Split photo</button><button><span>02</span>Wrong join</button><button><span>03</span>Missing tail</button></nav>
+<div class="controls"><div role="group" aria-label="Verification mode"><button>Blind review</button><button>Trusted SHA-256 list</button></div><span class="label">16 MiB volume · 4 KiB clusters</span></div>
+<section id="panel" aria-live="polite">
+<figure><img id="photo" alt="Synthetic layered mountain scene"><div id="blank" hidden><span></span>Only a prefix survived the reader's checks.</div><figcaption id="caption"></figcaption></figure>
+<article><span id="state" class="badge"></span><h2 id="heading"></h2><p id="explain"></p>
+<table><thead><tr><th>Candidate extent</th><th>Disk offset</th><th>Bytes</th></tr></thead><tbody id="ranges"></tbody></table>
+</article>
+</section>
+<details><summary>Inspect candidate and volume fingerprints</summary><code id="hash"></code><code id="disk"></code></details>
+<footer>This page replays two recorded runs on generated data. The preview always shows the blind candidate, even when verification rejects it. No disk access, uploads or recovery of your own files takes place here.</footer>
+</main>
+<script>
+const study=/*DATA*/;
+const cases=document.querySelectorAll('nav button'), modes=document.querySelectorAll('.controls button');
+const element=id=>document.getElementById(id);
+const info={
+ review:["Review only","The image opens. Is it original?","The JPEG decoder accepted the assembled bytes. That alone cannot confirm a correct join. Switch to the trusted list to check the candidate."],
+ complete:["Verified","Both pieces belong together","The assembled file matches a digest recorded from a clean original. The reader exported the exact JPEG, including its metadata."],
+ rejected:["Rejected","A plausible image from two files","One file supplied the header and another supplied the image data. The result opens, but its digest matches no original. The verified run withheld the file."],
+ partial:["Partial","The rest is missing","The reader kept one cluster as a partial file. A whole-file digest cannot reconstruct the lost bytes. Neither run claims a complete image."]
+};
+let index=1, trusted=0;
+function show(){
+ const row=study.cases[index], status=trusted?row.after:row.before;
+ for(const [i,b] of cases.entries()) b.setAttribute("aria-pressed",String(i===index));
+ for(const [i,b] of modes.entries()) b.setAttribute("aria-pressed",String(i===trusted));
+ element("state").className="badge "+status;
+ ["state","heading","explain"].forEach((id,i)=>element(id).textContent=info[status][i]);
+ const img=element("photo");
+ img.hidden=!row.preview;
+ element("blank").hidden=!!row.preview;
+ if(row.preview)img.src=row.preview;else img.removeAttribute("src");
+ element("caption").textContent=row.preview?"Blind candidate  /  synthetic JPEG":"No complete preview";
+ const tbody=element("ranges");tbody.replaceChildren();
+ row.extents.forEach(([pos,n],i)=>{
+   let tr=tbody.insertRow();
+   for(const v of [i+1,"0x"+pos.toString(16).padStart(8,"0"),n.toLocaleString("en-US")])tr.insertCell().textContent=v;
+ });
+ element("hash").textContent=(row.preview?"Candidate":"Prefix")+" SHA-256  "+row.sha256;
+ element("disk").textContent="Volume SHA-256  "+study.source;
+}
+cases.forEach((b,i)=>b.onclick=()=>{index=i;show()});
+modes.forEach((b,i)=>b.onclick=()=>{trusted=i;show()});
+show();
+</script>
+</body>
+</html>

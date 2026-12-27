@@ -2,7 +2,11 @@
 
 Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
 
-**[Phase 7 complete · Single-image integrity](INTEGRITY.md).** On 420 new photos, 149 single-bit faults failed JPEG validation. The combined visual checks warned on **29/271** remaining wrong files and **16/420** clean controls. **242 errors stayed silent.** Automatic blind acceptance remains disabled. With prior signed protection and a trusted key, a separate NTFS test restored **420/420** originals exactly. Phase 8 can begin with publication and reproducibility work. Production deployment remains blocked.
+**[Phase 8 · Research release candidate](PHASE8.md).** The manuscript reports 721 exact reconstructions among 743 intact placements and 935 total placements. Blind automatic acceptance remains disabled. Rebuild the main comparison from anonymous group counts or try the offline demo on synthetic data.
+
+[Read the manuscript](MANUSCRIPT.md) · [Recompute three tables](PHASE8.md#fast-public-check) · [Run the demo](PHASE8.md#run-the-offline-demonstration) · [Check and package the release](PHASE8.md#create-and-inspect-the-release)
+
+**[Phase 7 complete · Single-image integrity](INTEGRITY.md).** On 420 new photos, 149 single-bit faults failed JPEG validation. The combined visual checks warned on **29/271** remaining wrong files and **16/420** clean controls. **242 errors stayed silent.** Automatic blind acceptance remains disabled. With prior signed protection and a trusted key, a separate NTFS test restored **420/420** originals exactly. Production deployment remains blocked.
 
 **[Phase 7.2 · Deep review and three independent reads](TRANSFER.md).** On 128 new photos, optional deep review raised byte-exact intact recovery from **94 to 113** without a pre-loss index. It also increased unflagged incorrect candidates from 69 to 79 on single-bit damage. Three separately corrupted reads yielded 113 exact full files and 15 partials in simulation. Shared errors survived. Automatic acceptance remains disabled without independent verification.
 
@@ -99,4 +103,4 @@ The reader opens the image read-only, looks up the file in the NTFS Master File 
 | 5 | Compare quantum-inspired search with classical solvers using the frozen prefix scorer | [Evaluated](PHASE5.md) |
 | 6 | Calibrate confidence and integrate recovery | [Review and verification available](PHASE61.md) |
 | 7 | Evaluate on held-out disk images | [Wave 1 complete](results/phase7/README.md) · [System audit and camera-tag check](AUDIT.md) · [Index-free trials](TRANSFER.md) · [Single-image evaluation complete](INTEGRITY.md) · Device independence unproven |
-| 8 | Publish methods, limitations and reproducible results | [Ready to begin](INTEGRITY.md#phase-8-handoff) |
+| 8 | Publish methods, limitations and reproducible results | [Draft and reproducible package ready](PHASE8.md) · Independent replication pending |
