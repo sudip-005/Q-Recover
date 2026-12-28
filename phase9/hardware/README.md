@@ -32,4 +32,4 @@ Each LED represents 16 adjacent 4 KiB clusters. The first row starts at cluster 
 
 At 115200 baud, one ASCII frame contains `QR1:`, 256 palette digits from 0 through 8 in row-major order, a colon, the low byte of the sum of numeric indices as two lowercase hexadecimal digits, and a newline. The receiver drops malformed frames and preserves the last valid display until timeout. This checksum only detects transport errors.
 
-Run `python -m pytest -q test_phase9.py -k serial_protocol` with Node.js and g++ to exercise the actual encoder and firmware parser. This test does not establish electrical operation.
+From the phase9 directory, run `bash run.sh --test -k serial_protocol` with Node.js and g++ to exercise the actual encoder and firmware parser. This test does not establish electrical operation.

@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from phase9.build import encode, render
-from phase9.engine import (
+from phase9.backend.engine import (
     BLOCK,
     MAX_UPLOAD,
     N,
@@ -23,6 +23,9 @@ from phase9.engine import (
     weights,
 )
 from phase9.serve import site
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "frontend"
 
 ntfs = pytest.mark.skipif(not shutil.which("mkntfs"), reason="Needs mkntfs")
 
@@ -128,7 +131,7 @@ def test_blind_replay(disk, original, mode, level):
 @pytest.mark.skipif(not shutil.which("node"), reason="Needs Node for browser parity")
 def test_browser_scores_and_fail_closed(disk, original):
     graph = disk.simulate(original, 4, "clean", 0)["graph"]
-    code = Path(__file__).with_name("phase9").joinpath("network.js").read_text()
+    code = (WEB / "9.4-gnn-explorer/network.js").read_text()
     check = """
 const assert = require('node:assert/strict');
 const {g,nets} = JSON.parse(require('node:fs').readFileSync(0,'utf8'));
@@ -175,7 +178,7 @@ def test_loopback_requests():
 
         try:
             assert result("GET", "/", {}) == 200
-            assert result("GET", "/phase9/engine.py", {}) == 404
+            assert result("GET", "/phase9/backend/engine.py", {}) == 404
             assert result("GET", "/", {"Host": "wrong.example"}) == 404
             good = {"Origin": "http://" + server.authority, "X-Studio-Key": server.key}
             assert result("POST", "/trial/0-4-clean-0", {}) == 403
@@ -204,7 +207,7 @@ def test_study_data_is_separate():
 
 
 def test_signed_copy_limits(original):
-    from phase9.compare import preloss, signed_check
+    from phase9.backend.compare import preloss, signed_check
 
     signed = preloss(original)
     assert signed_check(signed, original)["status"] == "verified_original"
@@ -217,7 +220,7 @@ def test_signed_copy_limits(original):
 
 
 def test_comparison_rejects_invented_bytes(tmp_path):
-    from phase9.compare import assess
+    from phase9.backend.compare import assess
 
     (tmp_path / "test").write_bytes(b"yes")
     record = {"header": 0, "status": "complete", "name": "test", "extents": [[0, 3]]}
@@ -228,7 +231,7 @@ def test_comparison_rejects_invented_bytes(tmp_path):
 
 @ntfs
 def test_optional_photorec(disk, original, monkeypatch):
-    from phase9 import compare
+    from phase9.backend import compare
 
     monkeypatch.setattr(compare.shutil, "which", lambda name: None)
     trace = disk.simulate(original, 5, "clean", 0)
@@ -242,8 +245,7 @@ def test_optional_photorec(disk, original, monkeypatch):
     reason="Needs Node and C++ for the hardware protocol check",
 )
 def test_serial_protocol(tmp_path):
-    src = Path(__file__).parent / "phase9"
-    js = (src / "wall.js").read_text()
+    js = (WEB / "9.8-led-wall/wall.js").read_text()
     # Use the exact JS encoder from the app on a virtual 4,096-cluster disk.
     output = subprocess.check_output(
         [
@@ -280,7 +282,7 @@ int main(){
             "-Wall",
             "-Werror",
             "-I",
-            str(src / "hardware" / "StudioMatrix"),
+            str(ROOT / "hardware" / "StudioMatrix"),
             str(runner),
             "-o",
             str(exe),
@@ -298,8 +300,7 @@ int main(){
 @ntfs
 @pytest.mark.skipif(not shutil.which("node"), reason="Needs Node with WebCrypto")
 def test_browser_verifies_only_the_target(disk, original):
-    root = Path(__file__).parent / "phase9"
-    js = (root / "showcase.js").read_text()
+    js = (WEB / "9.6-integrity-lab/integrity.js").read_text()
     trace = disk.simulate(original, 4, "flip", 1)
     assert trace["race"][0]["status"] == "different"
     assert trace["race"][0]["hash"] == trace["rows"][0]["hash"]
@@ -361,3 +362,41 @@ def test_custom_photo_loopback():
         finally:
             server.shutdown()
             thread.join(timeout=5)
+
+
+def test_all_subphase_scripts_are_bundled_once():
+    from phase9.build import BUNDLES
+
+    paths = [name for group in BUNDLES.values() for name in group]
+    expected = {
+        p.relative_to(WEB).as_posix()
+        for p in WEB.rglob("*")
+        if p.suffix in {".js", ".css"}
+    }
+    assert len(paths) == len(set(paths))
+    assert set(paths) == expected
+    assert {name[:3] for name in paths if name.startswith("9.")} == {
+        f"9.{n}" for n in range(1, 9)
+    }
+
+
+def test_portable_studio_matches_live_sources():
+    import base64
+    import gzip
+
+    from phase9.backend.engine import LEVELS, NAMES
+    from phase9.build import benchmark
+
+    page = (ROOT / "Q_Recover_Studio.html").read_text(encoding="utf-8")
+    data, _ = json.JSONDecoder().raw_decode(page.split("const DATA=", 1)[1])
+    assert data["token"] is None
+    assert data["benchmark"] == benchmark()
+    assert render(data) == page
+    trials = json.loads(gzip.decompress(base64.b64decode(data["packed"], validate=True)))
+    assert set(trials) == {
+        f"{sample_id}-{pieces}-{mode}-{level}"
+        for sample_id in range(len(NAMES))
+        for pieces in range(1, 9)
+        for mode, levels in LEVELS.items()
+        for level in levels
+    }

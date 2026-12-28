@@ -17,7 +17,7 @@
 
 ## Try the demo
 
-**No installation, spare disk or special hardware needed.** Open the [portable Studio file](docs/Q_Recover_Studio.html) on GitHub, choose **Download raw file**, then open the saved HTML in a recent desktop browser. If you already cloned the full repository, open `docs/Q_Recover_Studio.html` directly.
+**No installation, spare disk or special hardware needed.** Open the [portable Studio file](phase9/Q_Recover_Studio.html) on GitHub, choose **Download raw file**, then open the saved HTML in a recent desktop browser. If you already cloned the full repository, open `phase9/Q_Recover_Studio.html` directly.
 
 Choose **Demo tour** in **Recovery lab**. Advance with the green button after each run finishes.
 
@@ -33,7 +33,7 @@ Choose **Demo tour** in **Recovery lab**. Advance with the green button after ea
 
 The portable page replays **312 recorded cases** and computes graph scores and signature checks in your browser. The [live Python service](#run-studio-locally) runs the readers again and accepts your own test JPEG. Both use disposable simulations. The optional [ESP32 display](phase9/hardware/README.md) mirrors the virtual LED wall.
 
-[Three-minute presentation script](PHASE9.md#a-three-minute-presentation) · [Interactive manual download](docs/Q_Recover_Manual.html) · [Browse the manual on GitHub](docs/Q_Recover_Manual.md)
+[Three-minute presentation script](phase9/README.md#a-three-minute-presentation) · [Interactive manual download](docs/Q_Recover_Manual.html) · [Browse the manual on GitHub](docs/Q_Recover_Manual.md)
 
 ## Run Studio locally
 
@@ -49,17 +49,15 @@ git -c core.autocrlf=false clone --branch main https://github.com/sudip-005/Q-Re
 cd Q-Recover
 ```
 
-### 2. Build the reader and launch the website
+### 2. Launch the frontend and backend together
 
 ```bash
-python3.12 -m venv ../qr
-source ../qr/bin/activate
-python -m pip install -r phase8/requirements.txt
-make
-python -m phase9.serve
+bash phase9/run.sh
 ```
 
-Open **[http://127.0.0.1:8090/](http://127.0.0.1:8090/)** on the same computer. Keep the terminal open. Stop the service with **Ctrl+C**. If the port is busy, run `python -m phase9.serve --port 8091` and use the printed address.
+The [phase9 folder](phase9/) contains [all eight subphases](phase9/frontend/), the [Python backend](phase9/backend/), browser assets, the offline page and tests. The launcher creates a local Python environment on the first run and builds the native decoder. Inside `phase9/` you can simply run `bash run.sh`.
+
+Open **[http://127.0.0.1:8090/](http://127.0.0.1:8090/)** on the same computer. Keep the terminal open. Stop the service with **Ctrl+C**. If the port is busy, run `bash phase9/run.sh --port 8091` and use the printed address.
 
 ### 3. Try a photo you own
 
@@ -68,20 +66,19 @@ Choose **Target file → Import JPEG**. Use a trusted, baseline, single-scan RGB
 <details>
 <summary><strong>Restart Studio, build a portable copy or fix a missing dependency</strong></summary>
 
-From the repository root, activate the environment in each new shell.
+From the repository root, use the same command to restart the service. No separate frontend server is needed.
 
 ```bash
-source ../qr/bin/activate
 command -v mkntfs ntfscp photorec
-python -m phase9.serve
+bash phase9/run.sh
 ```
 
 - **Missing decoder** — Run `make -B` with the libjpeg development headers installed.
 - **PhotoRec unavailable** — Install TestDisk and restart Studio from a shell where `photorec` is on PATH.
 - **Import JPEG missing** — Use the local server. The portable file contains fixed cases.
-- **Rebuild the portable page** — Run `python -m phase9.build ../Q_Recover_Studio.html`. Choose a fresh filename and allow several minutes for all 312 cases.
+- **Rebuild the portable page** — Run `phase9/.venv/bin/python -m phase9.build ../Q_Recover_Studio.html`. Choose a fresh filename and allow several minutes for all 312 cases.
 
-[Windows setup and troubleshooting](docs/Q_Recover_Manual.md) · [Studio requirements and controls](PHASE9.md)
+[Windows setup and troubleshooting](docs/Q_Recover_Manual.md) · [Studio requirements and controls](phase9/README.md)
 
 </details>
 
@@ -103,9 +100,10 @@ The diagram uses the recorded *Blue Ridge.jpg* run. Each NTFS cluster is 4,096 b
 
 ## Run a real recovery exercise
 
-After setup, stop Studio or activate the environment in a second terminal. The following commands generate a **16 MiB NTFS practice image** and run the same reader twice. Use new output directories each time.
+After setup, stop Studio or use a second terminal at the repository root. The following commands generate a **16 MiB NTFS practice image** and run the same reader twice. Use new output directories each time.
 
 ```bash
+source phase9/.venv/bin/activate
 python -m phase8.demo ../lab8
 python -m phase6.reader ../lab8/example.img ../review-a
 python -m phase6.reader ../lab8/example.img ../verified-a \
@@ -182,17 +180,18 @@ These are controlled JPEG workloads. The evaluator could compare full candidates
 | 6 · Confidence | When should we withhold a full image or save only a verified range? | [Review](PHASE6.md) · [6.1 localization](PHASE61.md) |
 | 7 · Evaluation | What survives new workloads and single-bit damage? | [Locked evaluation](PHASE7.md) · [7.1 audit](AUDIT.md) · [7.2 deep review](TRANSFER.md) · [7.3 integrity](INTEGRITY.md) |
 | 8 · Reproduction | Can someone else verify the research tables? | [Release guide](PHASE8.md) · [Anonymous counts](results/phase8/groups.csv) |
-| 9 · Studio | Can we see the whole process, including failures? | [9.1–9.8 tour](PHASE9.md) · [Web application](phase9/) · [LED wall](phase9/hardware/README.md) |
+| 9 · Studio | Can we see the whole process, including failures? | [9.1–9.8 tour](phase9/README.md) · [Web application](phase9/) · [LED wall](phase9/hardware/README.md) |
 
 ## Verify the project
 
 Run these checks from the repository root with the compact environment active. Use Node.js 22 or newer for all Studio checks. The public table comparison uses anonymous counts. A successful `cmp` prints nothing.
 
 ```bash
+source phase9/.venv/bin/activate
 python -m phase8.release
 python -m phase8.tables --out ../recomputed8.md
 cmp results/phase8/TABLES.md ../recomputed8.md
-python -m pytest -q -rs test_phase1.py test_phase8.py test_phase9.py
+python -m pytest -q -rs test_phase1.py test_phase8.py phase9/tests
 ```
 
 The Phase 8 inventory covers **312 files**. The source ZIP contains the research release. For the animated README, Studio and the manuals, use the full checkout. The [original Phase 8 branch](https://github.com/sudip-005/Q-Recover/tree/phase-8) retains the earlier README and source package.
@@ -224,4 +223,4 @@ Check skipped tests before comparing runs. Historical photo archives and private
 | [File index](docs/Repository_File_Index.csv) | Look up the purpose, location and GitHub source of each of the 333 files in the documented [Phase 9 snapshot](https://github.com/sudip-005/Q-Recover/tree/1912117b377f1dde6d15def088960cb73d49fcd8). |
 | [Command reference](docs/Command_Reference.md) | Check arguments and subcommands for 82 Python entry points. |
 
-The manuals pin the tested Phase 9 snapshot for reproducibility. Use the setup commands above for the latest `main` checkout.
+The manuals and file index describe the original Phase 9 snapshot. For current paths and one-command startup, use the [Studio folder guide](phase9/README.md). The earlier `python -m phase9.serve` command still works from the repository root with an activated environment.
