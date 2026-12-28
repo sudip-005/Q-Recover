@@ -17,6 +17,7 @@ from benchmark.photos import digest
 from benchmark.pilot import save
 
 from .scoring import inputs, ranking, score
+from .splits import separate, unique_examples, validate_index
 
 SEEDS = (42, 43, 44)
 WIDTH = 16
@@ -66,6 +67,7 @@ def loss(logits, src, y, n):
 
 def read(folder):
     index = json.loads((folder / "index.json").read_text())
+    validate_index(index)
     rows = []
     for info in index:
         path = folder / info["name"]
@@ -74,7 +76,18 @@ def read(folder):
                 raise ValueError("Changed graph or labels")
         with np.load(path / "graph.npz", allow_pickle=False) as f:
             g = dict(f)
-        rows.append((g, np.load(path / "labels.npy", allow_pickle=False)))
+        y = np.load(path / "labels.npy", allow_pickle=False)
+        if (
+            len(g["x"]) != info["nodes"]
+            or y.shape != (info["actions"],)
+            or g["edges"].shape != (2, len(y))
+            or len(g["attr"]) != len(y)
+            or not np.isin(y, [0, 1, 2, 3]).all()
+            or not np.any(y)
+            or any(not np.isfinite(a).all() for a in g.values())
+        ):
+            raise ValueError("Invalid training graph or labels")
+        rows.append((g, y))
     return rows, index
 
 
@@ -205,9 +218,9 @@ def run(root, out, epochs=30):
     torch.use_deterministic_algorithms(True)
     train, ti = read(root / "train")
     val, vi = read(root / "validation")
-    for field in ("group", "name", "graph"):
-        if {r[field] for r in ti} & {r[field] for r in vi}:
-            raise ValueError("Split overlap")
+    separate(ti, vi)
+    train=unique_examples(train,ti)
+    val=unique_examples(val,vi)
     out.mkdir(parents=True, exist_ok=False)
     stats = fit_stats(train)
     train_t = tensors(train, stats)

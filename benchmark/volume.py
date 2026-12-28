@@ -6,6 +6,8 @@ import subprocess
 
 from dissect.ntfs import NTFS
 
+from recover import volume_bitmap
+
 BLOCK = 4096
 SIZE = 16 * 1024**2
 
@@ -23,7 +25,7 @@ def bitmap(path):
         volume = NTFS(f)
         if volume.cluster_size != BLOCK:
             raise ValueError("Unexpected cluster size")
-        return volume.mft.get("$Bitmap").open().read()
+        return volume_bitmap(volume,path.stat().st_size)
 
 
 def allocated(bits, cluster):

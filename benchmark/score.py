@@ -4,13 +4,15 @@ import argparse
 import json
 from collections import Counter
 from hashlib import sha256
+from itertools import pairwise
 from pathlib import Path
 from xml.etree import ElementTree
 
-from .volume import BLOCK
+from .layouts import verify_map
+from .volume import BLOCK, bitmap
 
 
-def photorec(folder):
+def photorec(folder, *, sidecars=None):
     """Clip PhotoRec's cluster-rounded DFXML extents to the actual file length."""
     xml = ElementTree.parse(folder / "report.xml")
     reported = set()
@@ -20,6 +22,12 @@ def photorec(folder):
             raise ValueError("Unexpected PhotoRec name")
         reported.add(name)
         size = int(obj.findtext("filesize"))
+        if (
+            size <= 0
+            or (folder / name).is_symlink()
+            or (folder / name).stat().st_size != size
+        ):
+            raise ValueError("Invalid PhotoRec size or file")
         extents = []
         for run in obj.findall("byte_runs/byte_run"):
             offset = int(run.get("offset"))
@@ -28,14 +36,19 @@ def photorec(folder):
             extents.append(
                 [int(run.get("img_offset")), min(size - offset, int(run.get("len")))]
             )
+        if not extents or sum(n for _, n in extents) != size:
+            raise ValueError("Missing PhotoRec provenance")
         yield {
             "name": name,
             "header": extents[0][0],
             "status": "complete",
             "extents": extents,
         }
-    if {p.name for p in folder.iterdir()} - {"report.xml"} != reported:
+    actual = {p.name for p in folder.iterdir()} - {"report.xml"}
+    if reported - actual or (actual != reported and sidecars is None):
         raise ValueError("Unreported PhotoRec output")
+    if sidecars is not None:
+        sidecars.extend(sorted(actual - reported))
 
 
 def joins(row, missing):
@@ -49,19 +62,59 @@ def joins(row, missing):
 
 
 def verify_copy(raw, item, data):
+    if not data or not item.get("extents") or type(item.get("header")) is not int:
+        raise ValueError("Invalid provenance")
     cursor = 0
-    for offset, count in item["extents"]:
+    intervals = []
+    for pair in item["extents"]:
+        if (
+            not isinstance(pair, (list, tuple))
+            or len(pair) != 2
+            or any(type(v) is not int for v in pair)
+        ):
+            raise ValueError("Invalid source extent")
+        offset, count = pair
+        intervals.append((offset, offset + count))
         if offset < 0 or count <= 0 or offset + count > len(raw):
             raise ValueError("Out-of-bounds source extent")
         if data[cursor : cursor + count] != raw[offset : offset + count]:
             raise ValueError("Source offset does not reproduce exported bytes")
         cursor += count
+    intervals.sort()
+    if any(right > start for (_, right), (start, _) in pairwise(intervals)):
+        raise ValueError("Overlapping source extents")
     if cursor != len(data) or item["extents"][0][0] != item["header"]:
         raise ValueError("Invalid provenance")
 
 
+def validate_exports(records, folder):
+    headers = set()
+    for r in records:
+        h = r["header"]
+        if type(h) is not int or h < 0 or h in headers:
+            raise ValueError("Invalid or duplicate output header")
+        headers.add(h)
+        if r["status"] == "rejected":
+            if r.get("extents") or "name" in r:
+                raise ValueError("Rejected export has data")
+        elif r["status"] not in ("complete", "partial"):
+            raise ValueError("Unknown export status")
+        elif Path(r["name"]).name != r["name"] or (folder / r["name"]).is_symlink():
+            raise ValueError("Invalid file name")
+
+
 def score_outputs(raw, folder, records, targets, incomplete):
     records = list(records)
+    validate_exports(records, folder)
+    damaged = (
+        set(targets)
+        if incomplete is True
+        else set()
+        if incomplete is False
+        else set(incomplete)
+    )
+    if not damaged.issubset(targets):
+        raise ValueError("Unknown damaged target")
     names = [r["name"] for r in records if r["status"] != "rejected"]
     if len(set(names)) != len(names) or set(names) != {
         p.name for p in folder.iterdir()
@@ -85,7 +138,7 @@ def score_outputs(raw, folder, records, targets, incomplete):
         counts["claims"] += 1
         if original is not None:
             claims.add(position)
-        if not incomplete and data == original:
+        if position not in damaged and data == original:
             exact.add(position)
         else:
             counts["wrong"] += 1
@@ -148,6 +201,8 @@ def evaluate(root, out, split):
             photos.append(data)
         for entry in group["images"]:
             name, case = entry["name"], entry["case"]
+            if Path(name).name != name or Path(name).stem in expected:
+                raise ValueError("Duplicate or invalid volume")
             expected.add(Path(name).stem)
             dest = out / Path(name).stem
             q = dest / "qrecover"
@@ -166,16 +221,33 @@ def evaluate(root, out, split):
                 row[0] * BLOCK: data
                 for row, data in zip(entry["clusters"], photos, strict=True)
             }
-            incomplete = any(entry["missing"])
+            verify_map(
+                entry["clusters"],
+                list(map(len, photos)),
+                bitmap(root / "inputs" / split / name),
+            )
+            incomplete = set()
+            surviving = 0
+            for row, lost, data in zip(
+                entry["clusters"], entry["missing"], photos, strict=True
+            ):
+                changed = []
+                for i, c in enumerate(row):
+                    block = data[i * BLOCK : (i + 1) * BLOCK]
+                    if raw[c * BLOCK : c * BLOCK + len(block)] != block:
+                        changed.append(i)
+                    else:
+                        surviving += len(block)
+                if sorted(lost) != changed:
+                    raise ValueError("Inconsistent damage labels")
+                if changed:
+                    incomplete.add(row[0] * BLOCK)
             c = Counter(
                 images=1,
                 volume_bytes=len(raw),
-                surviving_bytes=sum(
-                    len(data) - len(missing) * BLOCK
-                    for data, missing in zip(photos, entry["missing"], strict=True)
-                ),
+                surviving_bytes=surviving,
                 targets=len(targets),
-                eligible=0 if incomplete else len(targets),
+                eligible=len(targets) - len(incomplete),
             )
             c["headers"] = len(set(targets) & {r["header"] for r in report["outputs"]})
             # Count both precomputed pools over the same true pairs, regardless

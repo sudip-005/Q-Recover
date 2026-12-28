@@ -1,0 +1,132 @@
+"""Generate the self-contained Studio. All portable outcomes come from the original reader."""
+
+import argparse
+import base64
+import gzip
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from phase8.tables import RESULTS
+
+from .engine import LEVELS, NAMES, Volume, file_info, sample, weights
+
+BASE = Path(__file__).resolve().parent
+FILES = (
+    "style.css",
+    "disk.js",
+    "network.js",
+    "studio.js",
+    "showcase.css",
+    "showcase.js",
+    "wall.js",
+)
+
+
+def encode(obj):
+    return json.dumps(obj, allow_nan=False, separators=(",", ":")).replace(
+        "<", "\\u003c"
+    )
+
+
+def benchmark():
+    """Keep historical results separate from new timings and simulated outcomes."""
+    text = (RESULTS / "phase8/TABLES.md").read_text()
+    readers, solvers = [], []
+    for line in text.splitlines():
+        if not line.startswith("| "):
+            continue
+        fields = [x.strip() for x in line.split("|")[1:-1]]
+        if fields[0] in ("Q-Recover", "Phase 3", "PhotoRec 7.2"):
+            counts = [list(map(int, f.split()[0].split("/"))) for f in fields[1:3]]
+            readers.append([fields[0], *counts, int(fields[3])])
+        elif fields[0] in (
+            "Beam",
+            "Greedy",
+            "Annealing",
+            "Genetic",
+            "Quantum-inspired",
+        ):
+            solvers.append(fields[:2])
+    if len(readers) != 3 or len(solvers) != 5:
+        raise ValueError("Missing study data")
+    return {"readers": readers, "solvers": solvers}
+
+
+def inputs(v, sources, token=None):
+    return {
+        "state": v.state,
+        "benchmark": benchmark(),
+        "samples": [
+            dict(file_info(b), name=name)
+            for b, name in zip(sources, NAMES, strict=True)
+        ],
+        "nets": weights(),
+        "levels": LEVELS,
+        "token": token,
+    }
+
+
+def render(data):
+    template = (BASE / "index.html").read_text()
+    for f in FILES:
+        template = template.replace("/*" + f + "*/", (BASE / f).read_text())
+    template = template.replace("FONTDATA", (BASE / "inter.b64").read_text().strip())
+    template = template.replace("FONTLICENSE", (BASE / "Inter-LICENSE.txt").read_text())
+    return template.replace("/*DATA*/", encode(data))
+
+
+def record(folder):
+    folder.mkdir(exist_ok=False, parents=True)
+    sources = [sample(i) for i in range(len(NAMES))]
+    with TemporaryDirectory() as tmp:
+        volume = Volume(Path(tmp))
+        (folder / "base.json").write_text(encode(inputs(volume, sources)))
+        for i, b in enumerate(sources):
+            for n in range(1, 9):
+                for mode, levels in LEVELS.items():
+                    for level in levels:
+                        key = f"{i}-{n}-{mode}-{level}"
+                        trial = volume.simulate(b, n, mode, level)
+                        (folder / (key + ".json")).write_text(encode(trial))
+                        print(
+                            key,
+                            [(r["state"], r["exact"]) for r in trial["rows"]],
+                            flush=True,
+                        )
+
+
+def bundle(folder, out):
+    base = json.loads((folder / "base.json").read_text())
+    base["benchmark"] = benchmark()
+    traces = {}
+    pool = {}
+    for i in range(len(NAMES)):
+        for n in range(1, 9):
+            for mode, levels in LEVELS.items():
+                for level in levels:
+                    key = f"{i}-{n}-{mode}-{level}"
+                    trace = json.loads((folder / (key + ".json")).read_text())
+                    sample_info = base["samples"][i]
+                    if trace["original"] != sample_info["hash"]:
+                        raise ValueError("Sample differs from the recorded input")
+                    sample_info["thumbnail"] = trace.pop("thumbnail")
+                    trace["output"] = [
+                        pool.setdefault(chunk, len(pool)) for chunk in trace["output"]
+                    ]
+                    traces[key] = trace
+    base["pool"] = list(pool)
+    raw = encode(traces).encode()
+    base["packed"] = base64.b64encode(gzip.compress(raw, mtime=0)).decode()
+    with out.open("x", encoding="utf-8") as f:
+        f.write(render(base))
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("out", type=Path)
+    a = p.parse_args()
+    with TemporaryDirectory() as tmp:
+        records = Path(tmp) / "records"
+        record(records)
+        bundle(records, a.out)

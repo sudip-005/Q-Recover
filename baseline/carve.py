@@ -12,7 +12,7 @@ from pathlib import Path
 from dissect.ntfs import NTFS
 from PIL import Image
 
-from recover import validate_jpeg
+from recover import read_image, validate_jpeg, volume_bitmap
 
 SOI = b"\xff\xd8\xff"
 BEAM = 4
@@ -498,11 +498,9 @@ def retry_false_endings(runs, found, sources, block):
 
 
 def carve(image, output):
-    if not image.is_file() or image.stat().st_size > 256 * 1024**2:
-        raise ValueError("Expected a regular NTFS fixture up to 256 MiB")
-    raw = image.read_bytes()
+    raw = read_image(image)
     vol = NTFS(io.BytesIO(raw))
-    bits = vol.mft.get("$Bitmap").open().read()
+    bits = volume_bitmap(vol, len(raw))
     block = vol.cluster_size
     runs = dict(segments(raw, bits, block))
     pool = shortlist(runs)

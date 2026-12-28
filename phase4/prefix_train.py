@@ -13,6 +13,7 @@ from benchmark.pilot import save
 
 from .prefix_score import FEATURES, METHODS, SEEDS, features, forward
 from .scoring import ranking
+from .splits import separate, unique_examples
 from .train import loss, read
 
 EPOCHS = 28
@@ -82,6 +83,8 @@ def fit(train, validation, method, seed):
             ]
             score = sum(v * m for v, m in values) / sum(m for _, m in values)
         history.append([float(np.mean(costs)), score])
+        if not np.isfinite(score):
+            raise ValueError("Non-finite validation loss")
         if score < best - 1e-4:
             best = score
             chosen = epoch
@@ -97,9 +100,9 @@ def run(root, out):
     torch.use_deterministic_algorithms(True)
     train, ti = read(root / "train")
     val, vi = read(root / "validation")
-    for key in ("name", "group", "graph"):
-        if {r[key] for r in ti} & {r[key] for r in vi}:
-            raise ValueError("Split overlap")
+    separate(ti, vi)
+    train=unique_examples(train,ti)
+    val=unique_examples(val,vi)
     train_t = convert(train)
     val_t = convert(val)
     out.mkdir(parents=True, exist_ok=False)

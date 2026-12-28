@@ -1,0 +1,148 @@
+{
+  "overall": {
+    "baseline": {
+      "images": 83,
+      "targets": 935,
+      "intact": 743,
+      "exact": 461,
+      "wrong": 12,
+      "partial": 451,
+      "bad_parts": 0,
+      "alert_wrong": 0,
+      "alert_exact": 0,
+      "seconds": 262.3483,
+      "MiB_per_s": 5.062,
+      "peak_kib": 48436,
+      "damaged": 192,
+      "full": 473,
+      "missed_intact": 282,
+      "parts": 451,
+      "verified_partial_bytes": 1847296,
+      "wrong_damaged": 12,
+      "wrong_foreign": 0
+    },
+    "photorec": {
+      "images": 83,
+      "targets": 935,
+      "intact": 743,
+      "exact": 54,
+      "wrong": 0,
+      "partial": 0,
+      "bad_parts": 0,
+      "alert_wrong": 0,
+      "alert_exact": 0,
+      "seconds": 4.3657,
+      "MiB_per_s": 304.187,
+      "peak_kib": 12456,
+      "damaged": 192,
+      "extra_previews": 2,
+      "full": 54,
+      "missed_intact": 689
+    },
+    "review": {
+      "images": 83,
+      "targets": 935,
+      "intact": 743,
+      "exact": 721,
+      "wrong": 54,
+      "partial": 149,
+      "bad_parts": 0,
+      "alert_wrong": 2,
+      "alert_exact": 14,
+      "seconds": 256.169,
+      "MiB_per_s": 5.184,
+      "peak_kib": 94880,
+      "acceptance_guard": 1,
+      "available_joins": 2402,
+      "damaged": 192,
+      "eligible_joins": 2494,
+      "full": 775,
+      "missed_intact": 22,
+      "parts": 149,
+      "retrieval_actions": 2,
+      "scoring_rank": 12,
+      "search_budget": 5,
+      "search_unresolved": 2,
+      "strict_reference_rejected": 6,
+      "top1": 2173,
+      "verified_partial_bytes": 610304,
+      "withheld": 775,
+      "wrong_damaged": 54,
+      "wrong_foreign": 0
+    }
+  },
+  "paired_points": {
+    "photorec": {
+      "points": 89.7712,
+      "low": 87.6178,
+      "high": 91.6555
+    },
+    "baseline": {
+      "points": 34.9933,
+      "low": 31.6712,
+      "high": 38.2234
+    }
+  },
+  "index_followup": {
+    "incorrect_full": 54,
+    "damaged_blocks": 54
+  },
+  "solver_beam_minus_other_points": [
+    {
+      "regime": "calls",
+      "other": "greedy",
+      "points": 5.0,
+      "low": 1.25,
+      "high": 9.375
+    },
+    {
+      "regime": "calls",
+      "other": "anneal",
+      "points": 5.2083,
+      "low": 1.875,
+      "high": 8.9583
+    },
+    {
+      "regime": "calls",
+      "other": "genetic",
+      "points": 5.2083,
+      "low": 1.6667,
+      "high": 9.5833
+    },
+    {
+      "regime": "calls",
+      "other": "qiea",
+      "points": 4.7917,
+      "low": 1.25,
+      "high": 8.9583
+    },
+    {
+      "regime": "time",
+      "other": "greedy",
+      "points": 5.0,
+      "low": 1.25,
+      "high": 9.375
+    },
+    {
+      "regime": "time",
+      "other": "anneal",
+      "points": 5.625,
+      "low": 2.0833,
+      "high": 9.7917
+    },
+    {
+      "regime": "time",
+      "other": "genetic",
+      "points": 4.7917,
+      "low": 1.25,
+      "high": 9.1667
+    },
+    {
+      "regime": "time",
+      "other": "qiea",
+      "points": 5.0,
+      "low": 1.4583,
+      "high": 9.375
+    }
+  ]
+}

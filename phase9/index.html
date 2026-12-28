@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="color-scheme" content="dark" />
+    <title>Q-Recover Studio · Recovery lab</title>
+    <style>
+            /*style.css*/
+      /*showcase.css*/
+    </style>
+    <!-- FONTLICENSE -->
+  </head>
+  <body>
+    <header class="bar">
+      <div class="shell top">
+        <div class="brand">
+          <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <path stroke="#54efcf" stroke-width="5" d="M32 26A14 14 0 1 0 25 32" />
+            <path stroke="#66a6ff" stroke-width="4" d="M25 21a6.7 6.7 0 1 0-5 4" />
+            <path stroke="#54efcf" stroke-width="5" d="m21 21 14 14" /></svg
+          >Q-Recover<span>Studio</span>
+        </div>
+        <nav aria-label="Workspace">
+          <button data-page="lab" aria-selected="true"><i data-icon="lab"></i>Recovery lab</button>
+          <button data-page="gnn"><i data-icon="network"></i>GNN explorer</button>
+          <button data-page="race"><i data-icon="bars"></i>Compare</button>
+          <button data-page="integrity"><i data-icon="shield"></i>Integrity</button>
+          <button data-page="wall"><i data-icon="grid"></i>LED wall</button>
+          <button data-page="history"><i data-icon="history"></i>Run history</button>
+        </nav>
+        <div class="tools">
+          <span class="status"><i class="dot"></i><span id="connection">Studio ready</span></span
+          ><button class="icon" id="help" title="How to use the lab" aria-label="Help">
+            <i data-icon="help"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="shell">
+      <aside id="guide" hidden>
+        <div>
+          <small id="position"></small>
+          <h3 id="cue"></h3>
+          <p id="script"></p>
+        </div>
+        <div class="actions">
+          <button id="exitTour" class="btn small">Exit</button
+          ><button id="nextScene" class="btn primary"></button>
+        </div>
+      </aside>
+      <section id="lab">
+        <div class="intro">
+          <div>
+            <h1>Recovery lab</h1>
+            <p>Simulate file loss and watch the recovery engine reconstruct a JPEG.</p>
+          </div>
+          <div class="actions">
+            <button class="btn" id="tour"><i data-icon="show"></i>Demo tour</button
+            ><button id="reset" class="btn"><i data-icon="reset"></i>Reset</button
+            ><button id="run" class="btn primary"><i data-icon="play"></i><span>Run recovery</span></button>
+          </div>
+        </div>
+        <div class="workspace">
+          <article class="panel disk" id="surface">
+            <div class="head">
+              <h2><i data-icon="drive"></i>Virtual disk</h2>
+              <div class="right">
+                <div class="switch" id="views">
+                  <button aria-pressed="true" data-view="3d"><i data-icon="cube"></i>3D</button
+                  ><button data-view="map"><i data-icon="grid"></i>2D</button>
+                </div>
+                <button class="icon" id="expand" title="Expand disk" aria-label="Expand disk">
+                  <i data-icon="expand"></i>
+                </button>
+              </div>
+            </div>
+            <div id="stage">
+              <canvas
+                id="platter"
+                tabindex="0"
+                aria-label="Virtual disk. Drag or use arrow keys to rotate. Click to inspect a cluster. Use plus and minus to zoom."
+              ></canvas>
+              <div class="spec">
+                <strong>NTFS <b>·</b> 16 MiB</strong><span>4,096 clusters</span>
+              </div>
+              <div id="inspect" hidden></div>
+              <div class="zoom">
+                <button id="zin" class="icon" aria-label="Zoom in" title="Zoom in">
+                  <i data-icon="plus"></i></button
+                ><button id="zout" class="icon" aria-label="Zoom out" title="Zoom out">
+                  <i data-icon="minus"></i></button
+                ><button id="home" class="icon" aria-label="Reset camera" title="Reset camera">
+                  <i data-icon="fit"></i>
+                </button>
+              </div>
+              <div class="hint"><i data-icon="move"></i><span id="hint">Drag to rotate</span></div>
+              <button id="spin" class="icon" title="Pause rotation" aria-label="Pause rotation">
+                <i data-icon="pause"></i>
+              </button>
+            </div>
+            <div id="legend"></div>
+          </article>
+          <article class="panel setup">
+            <div class="head">
+              <h2><i data-icon="sliders"></i>Simulation setup</h2>
+              <button class="icon" id="info" title="How simulation works" aria-label="About simulation">
+                <i data-icon="info"></i>
+              </button>
+            </div>
+            <div class="fields">
+              <div class="field">
+                <label for="choose">Target file</label>
+                <button id="choose" class="file">
+                  <img alt="" id="thumb" /><span
+                    ><strong id="filename"></strong><small id="filemeta"></small></span
+                  ><i data-icon="chev"></i>
+                </button>
+                <input type="file" id="upload" accept=".jpg,.jpeg,image/jpeg" hidden />
+              </div>
+              <div class="field">
+                <div class="between">
+                  <label for="pieces">Fragment count</label><output id="n" for="pieces">4</output>
+                </div>
+                <input type="range" id="pieces" min="1" max="8" value="4" step="1" />
+                <div class="scale" aria-hidden="true">
+                  <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span
+                  ><span>7</span><span>8</span>
+                </div>
+              </div>
+              <div class="field">
+                <label>Damage type</label>
+                <div id="types" class="switch">
+                  <button data-mode="clean" aria-pressed="true">None</button
+                  ><button data-mode="flip">Bit flips</button><button data-mode="overwrite">Overwrite</button>
+                </div>
+                <div id="severity" hidden>
+                  <div class="between">
+                    <label id="leveltitle" for="amount">Flipped bits</label
+                    ><output for="amount" id="level"></output>
+                  </div>
+                  <input type="range" id="amount" min="0" value="0" />
+                </div>
+              </div>
+              <div class="delete between">
+                <div>
+                  <label for="deleted"><i data-icon="trash"></i>Simulate deletion</label
+                  ><small id="deleteNote">Release the file’s clusters for recovery.</small>
+                </div>
+                <button
+                  id="deleted"
+                  aria-label="Simulate deletion"
+                  role="switch"
+                  aria-checked="true"
+                ></button>
+              </div>
+            </div>
+          </article>
+          <section id="outcome" class="panel" hidden aria-live="polite"></section>
+          <article class="panel graph">
+            <div class="head">
+              <h2><i data-icon="network"></i>GNN activity</h2>
+              <button class="link" id="explore">Explore graph</button>
+            </div>
+            <div class="graphContent">
+              <canvas id="smallGraph" aria-label="Animated projection of candidate fragment links"></canvas>
+              <div class="numbers">
+                <div><span>Candidate runs</span><strong id="nodes">—</strong></div>
+                <div><span>Scored actions</span><strong id="edges">—</strong></div>
+                <div><span>GNN messages</span><strong id="msgs">—</strong></div>
+              </div>
+            </div>
+          </article>
+          <article class="panel fragments">
+            <div class="head">
+              <h2><i data-icon="layers"></i>File fragments</h2>
+              <span id="pieceCount" class="tag">4 runs</span>
+            </div>
+            <div class="fragmentRows">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Run</th>
+                    <th>Start cluster</th>
+                    <th>Blocks</th>
+                    <th>State</th>
+                  </tr>
+                </thead>
+                <tbody id="fragmentRows"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="gnn" hidden>
+        <div class="intro">
+          <div>
+            <h1>GNN explorer</h1>
+            <p>Inspect how the graph neural network ranks possible next fragments.</p>
+          </div>
+          <button class="btn back"><i data-icon="lab"></i>Recovery lab</button>
+        </div>
+        <div class="workspace">
+          <article class="panel">
+            <div class="head">
+              <h2><i data-icon="network"></i>Fragment graph</h2>
+              <div class="right">
+                <button id="walk" class="btn small"><i data-icon="play"></i>Step through</button
+                ><button
+                  class="icon"
+                  id="recenter"
+                  title="Reset graph camera"
+                  aria-label="Reset graph camera"
+                >
+                  <i data-icon="fit"></i>
+                </button>
+              </div>
+            </div>
+            <div class="bigGraph">
+              <canvas
+                id="bigGraph"
+                tabindex="0"
+                aria-label="Drag to rotate the graph, click a node to inspect its scores"
+              ></canvas
+              ><span class="hint"><i data-icon="move"></i>Drag to rotate · Select a node</span>
+            </div>
+            <div class="key">
+              <span style="--c:var(--mint)">Selected run</span><span style="--c:#a08bff">Top link</span
+              ><span style="--c:#5fa4ff">Other run</span><span style="--c:#ff8279">Blocked</span
+              ><span style="--c:#ffcc77">Read order</span>
+            </div>
+          </article>
+          <article class="panel matrix">
+            <div class="head">
+              <h2><i data-icon="bars"></i>Action ranking</h2>
+              <button
+                class="icon"
+                id="gnnHelp"
+                title="About GNN action scores"
+                aria-label="About GNN action scores"
+              >
+                <i data-icon="info"></i>
+              </button>
+            </div>
+            <div class="matrixbody">
+              <label for="sourceNode">From candidate</label
+              ><select id="sourceNode"></select>
+              <div id="rank"></div>
+              <small
+                >Scores are relative to this run’s available actions. They do not measure file
+                accuracy.</small
+              >
+            </div>
+          </article>
+          <article class="panel wideRow" id="pathPanel">
+            <div class="head">
+              <h2><i data-icon="layers"></i>Recovered path</h2>
+              <button class="btn small" id="pathPlay">Play path</button>
+            </div>
+            <div class="inset">
+              <div id="pathNodes"></div>
+              <p class="muted" id="pathNote"></p>
+            </div>
+          </article>
+          <article class="panel summary">
+            <div class="head">
+              <h2><i data-icon="cpu"></i>Model inspection</h2>
+              <span class="tag">Prefix GNN</span>
+            </div>
+            <div id="model"></div>
+          </article>
+        </div>
+      </section>
+      <section id="race" hidden>
+        <div class="intro">
+          <div>
+            <h1>Reader comparison</h1>
+            <p class="caseName"></p>
+          </div>
+          <div class="actions">
+            <button class="btn back">Edit case</button
+            ><button class="btn primary" id="startRace">Start race</button>
+          </div>
+        </div>
+        <div class="workspace">
+          <article class="panel">
+            <div class="head">
+              <h2><i data-icon="bars"></i>Same disk, three readers</h2>
+              <span class="tag" id="raceKind"></span>
+            </div>
+            <div id="lanes"></div>
+            <div class="panelNote" id="timing"></div>
+          </article>
+          <article class="panel">
+            <div class="head">
+              <h2><i data-icon="layers"></i>Output evidence</h2>
+            </div>
+            <div class="inset" id="raceStats"></div>
+          </article>
+          <article class="panel wideRow">
+            <div class="head">
+              <h2>Phase 8 benchmark</h2>
+              <div class="switch" id="metric">
+                <button aria-pressed="true">Intact</button><button aria-pressed="false">All</button>
+              </div>
+            </div>
+            <div class="inset">
+              <div id="bench"></div>
+              <p class="muted" id="benchNote"></p>
+              <details>
+                <summary>Search strategies on shared graphs</summary>
+                <div id="solvers"></div>
+                <p class="muted">
+                  Exact matches out of 160 at 512 calls per header. Multiple scores show three random seeds.
+                  Alternative methods also use a separate beam confirmation pass.
+                </p>
+              </details>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="integrity" hidden>
+        <div class="intro">
+          <div>
+            <h1>Integrity lab</h1>
+            <p class="caseName"></p>
+          </div>
+          <div class="actions">
+            <button class="btn back">Edit case</button
+            ><button id="verifyRun" class="btn primary">Run recovery</button>
+          </div>
+        </div>
+        <div id="proofPanel"></div>
+      </section>
+      <section id="wall" hidden>
+        <div class="intro">
+          <div>
+            <h1>LED wall</h1>
+            <p class="caseName"></p>
+          </div>
+          <div class="actions">
+            <button class="btn back">Edit case</button
+            ><button id="wallRun" class="btn primary">Run recovery</button>
+          </div>
+        </div>
+        <div class="workspace">
+          <article class="panel">
+            <div class="head">
+              <h2><i data-icon="grid"></i>Cluster matrix</h2>
+              <span class="tag" id="ledMode">16 × 16</span>
+            </div>
+            <div class="ledStage">
+              <canvas
+                width="600"
+                height="600"
+                id="ledScreen"
+                aria-label="Virtual 16 by 16 LED matrix. Each dot represents 16 clusters."
+              ></canvas>
+            </div>
+            <div id="ledLegend" class="key"></div>
+          </article>
+          <div class="stack">
+            <article class="panel">
+              <div class="head">
+                <h2>Disk activity</h2>
+                <span class="tag">4,096 clusters</span>
+              </div>
+              <div class="inset">
+                <h3 id="ledTitle"></h3>
+                <p class="muted" id="ledText"></p>
+                <div id="ledStats"></div>
+                <p class="muted">
+                  Each light represents 16 clusters in disk order. Damage takes priority over read-back, file
+                  and background colors.
+                </p>
+              </div>
+            </article>
+            <article class="panel">
+              <div class="head">
+                <h2><i data-icon="cpu"></i>ESP32 mirror</h2>
+                <span id="serialState" class="tag">Virtual only</span>
+              </div>
+              <div class="inset">
+                <p class="muted" id="serialNote">
+                  The simulation works on screen. To mirror it, connect a programmed ESP32 by USB and select
+                  its serial port.
+                </p>
+                <button class="btn" id="serial">Connect ESP32</button>
+                <details>
+                  <summary>Hardware setup</summary>
+                  <p class="muted">
+                    Use the optional 16 × 16 addressable LED panel with the supplied firmware. The link sends
+                    color indices only. Close the serial monitor before connecting.
+                  </p>
+                  <a
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href="https://github.com/sudip-005/Q-Recover/tree/phase-9/phase9/hardware"
+                    >Wiring guide and firmware</a
+                  >
+                </details>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="history" hidden>
+        <div class="intro">
+          <div>
+            <h1>Run history</h1>
+            <p>Up to 20 recent simulations, kept only in this tab until you reload.</p>
+          </div>
+          <div class="actions">
+            <button id="clear" class="btn"><i data-icon="trash"></i>Clear</button
+            ><button id="export" class="btn"><i data-icon="download"></i>Export JSON</button>
+          </div>
+        </div>
+        <article id="rows" class="panel"></article>
+      </section>
+      <footer>
+        <span>Q-Recover Studio <b>/</b> Research preview</span><span id="provenance"></span>
+      </footer>
+    </main>
+    <dialog id="modal">
+      <div class="head">
+        <h2 id="modalTitle"></h2>
+        <button class="icon" id="close" title="Close" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <div id="modalContent"></div>
+    </dialog>
+    <div role="status" id="notice" hidden></div>
+    <script>
+      const DATA=/*DATA*/;
+    </script>
+    <script>
+      /*disk.js*/
+    </script>
+    <script>
+      /*network.js*/
+    </script>
+    <script>
+            /*studio.js*/
+      /*showcase.js*/
+      /*wall.js*/
+      boot();
+    </script>
+  </body>
+</html>

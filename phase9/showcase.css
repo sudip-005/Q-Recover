@@ -1,0 +1,505 @@
+/* Studio comparisons, guided presentation and matrix */
+nav {
+  gap: clamp(16px, 2vw, 34px);
+}
+nav button {
+  gap: 7px;
+}
+#guide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 17px 23px;
+  border: 1px solid #28615c;
+  border-radius: 14px;
+  margin-top: 22px;
+  background: linear-gradient(106deg, #102b2c, #101c27 78%);
+}
+#guide small {
+  font-weight: 670;
+  letter-spacing: 1.4px;
+  color: var(--mint);
+  font-size: 12px;
+}
+#guide h3 {
+  margin: 4px 0;
+}
+#guide p,
+.inset p,
+#raceStats,
+#lanes {
+  font-size: 14px;
+  line-height: 1.6;
+}
+#guide p {
+  color: #b2c6d9;
+  max-width: 810px;
+}
+#guide:not([hidden]) ~ section .intro {
+  margin: 17px 0;
+}
+#guide:not([hidden]) ~ section h1 {
+  font-size: 27px;
+}
+.wideRow {
+  grid-column: 1/-1;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.stack .panel {
+  flex: auto;
+}
+.inset {
+  padding: 22px 24px;
+  min-width: 0;
+}
+.inset h3,
+#guide h3 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.inset .tag,
+.head .tag {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.inset p {
+  margin: 9px 0;
+  color: #c2d3e6;
+}
+.inset .muted,
+.panelNote,
+#raceStats,
+.inset small,
+.lane small {
+  color: #97acc4;
+}
+.inset .muted,
+.panelNote {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.inset .btn {
+  margin: 10px 8px 4px 0;
+}
+.inset a {
+  font-size: 14px;
+  color: var(--mint);
+}
+.caseName {
+  overflow-wrap: anywhere;
+}
+.intro > div:first-child {
+  min-width: 0;
+}
+.inset .pass,
+.pass {
+  color: #59edca;
+}
+.inset .attention,
+.attention {
+  color: #ffac95;
+}
+.lineItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 0;
+  border-bottom: 1px solid #263142;
+  color: var(--muted);
+  font-size: 14px;
+  gap: 10px;
+}
+.lineItem strong {
+  font-weight: 560;
+  color: #e0eaf8;
+}
+.inset summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 580;
+  color: #d6e5f9;
+  min-height: 25px;
+}
+.inset details {
+  margin-top: 19px;
+  border-top: 1px solid var(--rim);
+  padding-top: 16px;
+}
+.inset details:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border: none;
+}
+#lanes {
+  padding: 0 26px;
+}
+.lane {
+  padding: 21px 0;
+  border-bottom: 1px solid var(--rim);
+}
+.track {
+  background: #1d2839;
+  border-radius: 6px;
+  height: 9px;
+  overflow: hidden;
+  margin: 12px 0 9px;
+}
+.track div {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent), #06121f 48%), var(--accent));
+  border-radius: 6px;
+  height: 100%;
+}
+.lane strong,
+.lane b,
+#bench b {
+  font-weight: 590;
+}
+.lane span,
+.lane strong,
+#bench strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  font-size: 16px;
+}
+.panelNote {
+  padding: 16px 26px 20px;
+}
+#bench {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px;
+  margin-bottom: 18px;
+}
+#bench b {
+  font-size: 14px;
+}
+#bench small,
+.lane small {
+  font-size: 13px;
+}
+#raceStats code,
+.inset code {
+  padding: 10px 12px;
+  border: 1px solid #1d2d3c;
+  border-radius: 8px;
+  background: #0a1019;
+  color: #b0ccd8;
+  letter-spacing: 0.04em;
+}
+#raceStats .muted {
+  margin: 16px 0 7px;
+}
+#proofPanel .compare {
+  margin: 0 0 18px;
+}
+.missing {
+  aspect-ratio: 1.68;
+  display: grid;
+  place-content: center;
+  border-radius: 9px;
+  background: #0a1019;
+  color: #8e9eb4;
+  font-size: 14px;
+}
+.checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 22px;
+  margin-bottom: 17px;
+}
+#reference {
+  font: 13px var(--mono);
+  padding: 12px;
+  background: #090f17;
+  border: 1px solid #2e3b50;
+  border-radius: 8px;
+  width: 100%;
+  display: block;
+  margin-top: 8px;
+}
+#pathNodes {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.hop {
+  border: 1px solid #394356;
+  background: #151e2d;
+  color: #b8c6db;
+  border-radius: 9px;
+  padding: 9px 14px;
+  font-size: 14px;
+}
+.hop.lit {
+  color: #ffd395;
+  border-color: #795f3b;
+  background: #2f271c;
+}
+.hop small {
+  color: inherit;
+  opacity: 0.8;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+#pathNote {
+  margin-bottom: 0;
+}
+.ledStage {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, #142941, #080e18 74%);
+  padding: 22px;
+}
+#ledScreen {
+  width: min(100%, 490px);
+  aspect-ratio: 1;
+  height: auto;
+  display: block;
+  background: #090e16;
+  box-shadow:
+    inset 0 0 0 1px #243749,
+    0 15px 38px #0007;
+  border-radius: 16px;
+}
+#ledLegend {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 14px;
+  gap: 10px 18px;
+}
+#ledStats {
+  margin: 18px 0;
+}
+#ledTitle {
+  color: var(--mint);
+}
+#wall .workspace {
+  grid-template-columns: minmax(0, 1.5fr) minmax(350px, 1fr);
+}
+#wall .stack {
+  align-self: start;
+}
+@media (max-width: 1250px) {
+  nav button i {
+    display: none;
+  }
+  .top {
+    gap: 13px;
+  }
+  .brand span {
+    display: none;
+  }
+}
+@media (max-width: 1030px) {
+  .status span {
+    display: none;
+  }
+  .tools .status {
+    padding-right: 8px;
+  }
+  .intro .actions {
+    gap: 7px;
+  }
+  .intro .btn {
+    padding: 0 12px;
+  }
+  .checks {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 900px) {
+  .top {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    gap: 0;
+  }
+  .tools .status span,
+  .brand span {
+    display: inline;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    height: 48px;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  nav button i {
+    display: inline-flex;
+  }
+  #wall .workspace {
+    grid-template-columns: 1fr;
+  }
+  .intro {
+    flex-wrap: wrap;
+  }
+  #guide {
+    align-items: start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  #guide .actions {
+    width: 100%;
+    justify-content: end;
+  }
+  #bench {
+    gap: 15px;
+  }
+  .inset {
+    padding: 18px;
+  }
+}
+@media (max-width: 760px) {
+  nav button i {
+    display: none;
+  }
+  .tools .status span {
+    display: none;
+  }
+  #bench {
+    grid-template-columns: 1fr;
+  }
+  #guide {
+    padding: 14px 16px;
+  }
+  #guide .actions .btn {
+    min-height: 36px;
+  }
+  #guide p {
+    font-size: 13px;
+  }
+  .intro .actions {
+    width: 100%;
+  }
+  #lanes,
+  .panelNote {
+    padding-inline: 18px;
+  }
+}
+@media (max-width: 590px) {
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 6px;
+    height: 82px;
+  }
+  nav button {
+    height: 39px;
+    font-size: 13px;
+  }
+  nav button i {
+    display: inline-flex;
+  }
+  .stack {
+    gap: 16px;
+  }
+  .inset .between {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .inset h2 {
+    font-size: 15px;
+  }
+  .ledStage {
+    padding: 14px;
+  }
+  #lab .actions .btn {
+    padding: 0 9px;
+  }
+  #guide .actions .btn {
+    flex: initial;
+  }
+  .caseName {
+    font-size: 13px;
+  }
+  .wideRow .head {
+    padding: 0 13px;
+  }
+  .wideRow h2 {
+    font-size: 14px;
+  }
+  .switch button {
+    padding-inline: 7px;
+  }
+  .compare figcaption {
+    font-size: 12px;
+  }
+  .missing {
+    text-align: center;
+    font-size: 12px;
+  }
+  .key {
+    flex-wrap: wrap;
+    padding: 11px;
+    height: auto;
+  }
+}
+@media (max-width: 420px) {
+  nav button i,
+  #lab .actions .btn svg {
+    display: none;
+  }
+  nav button {
+    font-size: 12px;
+  }
+  .tools {
+    gap: 8px;
+  }
+  .lineItem {
+    font-size: 13px;
+  }
+}
+
+#bits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0;
+}
+#bits div {
+  flex: 1;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  background: #0c121c;
+  border-radius: 8px;
+}
+#bits b {
+  display: block;
+  font: 600 14px/1.85 var(--mono);
+  letter-spacing: 1px;
+  color: #b8cce2;
+}
+#bits mark {
+  color: #ff998b;
+  background: #482524;
+  padding: 1px 3px;
+  border-radius: 3px;
+}
+#bits div + div mark {
+  color: var(--mint);
+  background: #0b4139;
+}
+#raceStats code {
+  word-break: break-all;
+}
+#guide:not([hidden]) ~ #lab .intro p {
+  display: none;
+}
+#guide:not([hidden]) ~ section .intro {
+  margin-bottom: 15px;
+}
+.signBadge {
+  display: block;
+  font-size: 13px;
+  color: var(--mint);
+  margin-top: 4px;
+}

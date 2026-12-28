@@ -1,0 +1,6 @@
+# Preserve the portable builds and keep generated material out of language statistics.
+docs/*.pdf binary
+docs/*.html -text linguist-generated=true
+docs/Repository_File_Index.csv text eol=lf linguist-generated=true
+docs/Command_Reference.md text eol=lf linguist-generated=true
+docs/Q_Recover_Manual.md text eol=lf linguist-generated=true

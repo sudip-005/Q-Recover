@@ -1,0 +1,87 @@
+{
+  "burst": {
+    "blind": {
+      "targets": 320,
+      "intact": 128,
+      "damaged": 192,
+      "exact": 112,
+      "wrong": 65,
+      "partial": 138,
+      "impure_partial": 4,
+      "no_export": 5,
+      "quiet_wrong": 63,
+      "quiet_exact": 110,
+      "caught": 2,
+      "new_warning_vs_control": 2,
+      "false_alarms": 2,
+      "unscored": 0
+    },
+    "catalog": {
+      "localized": 65,
+      "wrong_candidate_bytes": 4239323,
+      "wrong_range": 0,
+      "range_bytes": 4205531,
+      "ranges": 130,
+      "exact": 112,
+      "wrong_full": 0,
+      "prefix": 134,
+      "wrong_prefix": 0,
+      "unmatched": 4
+    }
+  },
+  "clean": {
+    "blind": {
+      "targets": 320,
+      "intact": 320,
+      "damaged": 0,
+      "exact": 302,
+      "wrong": 1,
+      "partial": 17,
+      "impure_partial": 0,
+      "no_export": 0,
+      "quiet_exact": 300,
+      "quiet_wrong": 1,
+      "false_alarms": 2,
+      "unscored": 0,
+      "caught": 0,
+      "new_warning_vs_control": 0
+    },
+    "catalog": {
+      "exact": 302,
+      "wrong_full": 0,
+      "prefix": 17,
+      "wrong_prefix": 0,
+      "unmatched": 1,
+      "wrong_candidate_bytes": 44061
+    }
+  },
+  "single": {
+    "blind": {
+      "targets": 320,
+      "intact": 128,
+      "damaged": 192,
+      "exact": 118,
+      "wrong": 125,
+      "partial": 77,
+      "impure_partial": 0,
+      "no_export": 0,
+      "quiet_wrong": 121,
+      "quiet_exact": 117,
+      "caught": 4,
+      "new_warning_vs_control": 3,
+      "false_alarms": 1,
+      "unscored": 0
+    },
+    "catalog": {
+      "localized": 125,
+      "wrong_candidate_bytes": 8033001,
+      "wrong_range": 0,
+      "range_bytes": 7969054,
+      "ranges": 249,
+      "prefix": 77,
+      "wrong_prefix": 0,
+      "exact": 118,
+      "wrong_full": 0
+    }
+  }
+}

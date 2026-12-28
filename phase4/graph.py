@@ -8,6 +8,8 @@ import numpy as np
 from dissect.ntfs import NTFS
 
 from baseline import carve as jpeg
+from recover import read_image as read_volume
+from recover import volume_bitmap
 
 BLOCK = 4096
 LIMIT = 256
@@ -81,7 +83,7 @@ def graph(raw):
     fs = NTFS(io.BytesIO(raw))
     if fs.cluster_size != BLOCK:
         raise ValueError("Expected 4 KiB clusters")
-    spans, pool = ranges(raw, fs.mft.get("$Bitmap").open().read())
+    spans, pool = ranges(raw, volume_bitmap(fs, len(raw)))
     data = [raw[k : k + n] for k, n in spans]
     desc = [describe(v) for v in data]
     x = np.array([d[0] for d in desc], dtype=np.float32).reshape(-1, len(NODE))
@@ -140,12 +142,6 @@ def graph(raw):
         "attr": np.asarray(features, dtype=np.float32).reshape(-1, len(EDGE)),
         "calls": np.array(calls),
     }
-
-
-def read_volume(path):
-    if not path.is_file() or path.stat().st_size > 256 * 1024**2:
-        raise ValueError("Expected a regular small NTFS image")
-    return path.read_bytes()
 
 
 if __name__ == "__main__":

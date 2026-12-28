@@ -1,0 +1,40 @@
+{
+  "clean": {
+    "blind_exact": 302,
+    "blind_wrong": 1,
+    "warn_wrong": 1,
+    "metadata_wrong": 1,
+    "warn_exact": 2,
+    "complete": 303,
+    "relinked": 1,
+    "partial": 17
+  },
+  "single": {
+    "blind_wrong": 125,
+    "blind_exact": 118,
+    "warn_wrong": 4,
+    "partial": 202,
+    "range_bytes": 7969054,
+    "complete": 118,
+    "warn_exact": 1
+  },
+  "burst": {
+    "blind_exact": 112,
+    "blind_wrong": 65,
+    "warn_exact": 2,
+    "partial": 199,
+    "complete": 112,
+    "range_bytes": 4205531,
+    "warn_wrong": 2,
+    "rejected": 9
+  },
+  "bit_error": {
+    "blind_exact": 56,
+    "blind_wrong": 62,
+    "partial": 104,
+    "complete": 56,
+    "range_bytes": 3880241,
+    "warn_wrong": 3,
+    "warn_exact": 1
+  }
+}

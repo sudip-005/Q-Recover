@@ -25,6 +25,11 @@ class Exhausted(Exception):
 
 class Budget:
     def __init__(self, calls=None, seconds=None):
+        if (calls is not None and (type(calls) is not int or calls < 0)) or (
+            seconds is not None
+            and (type(seconds) not in (int, float) or not math.isfinite(seconds))
+        ):
+            raise ValueError("Invalid budget")
         self.cap = calls
         self.deadline = None if seconds is None else time.perf_counter() + seconds
         self.calls = 0

@@ -1,0 +1,48 @@
+{
+  "model_sha256": "8e77db26dc01be657b4781b39809a2df8f61c8f790fcc8eed16fa6d1511c581f",
+  "indexes": {
+    "fit": "ac9204e6d5fe479da6318a67c676af5b611ae54f3e49aa0d69bbe3db9a38441f",
+    "validation": "a4cd65e60548dbf69000b28c2edaa1aab5cf3824317674b82b7f672766cc2808",
+    "test": "ccc23c4652c02d140066bc5a2c092ec34a4b25c9adc3c06262ed7c1c790499be"
+  },
+  "threshold": null,
+  "reliability": {
+    "fit": [
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "n": 892,
+        "mean_estimate": 0.8840985442329229,
+        "observed": 0.8845291479820628
+      }
+    ],
+    "validation": [
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "n": 585,
+        "mean_estimate": 0.8840985442329227,
+        "observed": 0.9025641025641026
+      }
+    ],
+    "test": [
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "n": 570,
+        "mean_estimate": 0.8840985442329226,
+        "observed": 0.8912280701754386
+      }
+    ]
+  },
+  "test_group_bootstrap_95": {
+    "exact_per_intact": [
+      0.9214953271028037,
+      0.9612563964037429
+    ],
+    "exact_per_candidate": [
+      0.8793706293706294,
+      0.9028281261916261
+    ]
+  }
+}

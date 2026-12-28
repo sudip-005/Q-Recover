@@ -1,0 +1,333 @@
+{
+  "calibration": {
+    "development": 210,
+    "controls": 360,
+    "extra_check_alerts": 8
+  },
+  "test_manifest": "2abc953355c71cc0387effb88920eb64526a9d4667df6266dcb286666677ecd7",
+  "overall": {
+    "screen": {
+      "clean": {
+        "inputs": 420,
+        "invalid": 0,
+        "decodable": 420,
+        "unsupported": 0,
+        "previous": 10,
+        "alerts": 16,
+        "quiet": 404
+      },
+      "single": {
+        "inputs": 420,
+        "invalid": 149,
+        "decodable": 271,
+        "unsupported": 0,
+        "previous": 16,
+        "alerts": 29,
+        "quiet": 242
+      },
+      "additional_damaged_alerts_also_on_clean": 2
+    },
+    "protected": {
+      "targets": 420,
+      "intact_control": 420,
+      "wrong_key_refused": 420,
+      "two_bits_refused": 420,
+      "record_damage_refused": 420,
+      "exported": 420,
+      "exact": 420,
+      "wrong": 0,
+      "one_sided_95_upper_iid": 0.007107318586130673
+    },
+    "fragmented": {
+      "clean": {
+        "targets": 64,
+        "exact": 61,
+        "wrong": 0,
+        "old_on_wrong": 0,
+        "alert_wrong": 0,
+        "alert_exact": 1,
+        "partial": 3,
+        "incorrect_parts": 0,
+        "approved": 0,
+        "old_on_exact": 1,
+        "quiet_wrong": 0
+      },
+      "single": {
+        "targets": 64,
+        "exact": 0,
+        "wrong": 36,
+        "old_on_wrong": 0,
+        "alert_wrong": 1,
+        "alert_exact": 0,
+        "partial": 28,
+        "incorrect_parts": 0,
+        "approved": 0,
+        "quiet_wrong": 35
+      }
+    }
+  },
+  "sources": {
+    "flowers": {
+      "screen": {
+        "clean": {
+          "inputs": 120,
+          "invalid": 0,
+          "decodable": 120,
+          "unsupported": 0,
+          "previous": 3,
+          "alerts": 5,
+          "quiet": 115
+        },
+        "single": {
+          "inputs": 120,
+          "invalid": 55,
+          "decodable": 65,
+          "unsupported": 0,
+          "previous": 6,
+          "alerts": 9,
+          "quiet": 56
+        },
+        "additional_damaged_alerts_also_on_clean": 0
+      },
+      "protected": {
+        "targets": 120,
+        "intact_control": 120,
+        "wrong_key_refused": 120,
+        "two_bits_refused": 120,
+        "record_damage_refused": 120,
+        "exported": 120,
+        "exact": 120,
+        "wrong": 0
+      },
+      "fragmented": {
+        "clean": {
+          "targets": 16,
+          "exact": 14,
+          "wrong": 0,
+          "old_on_wrong": 0,
+          "alert_wrong": 0,
+          "alert_exact": 0,
+          "partial": 2,
+          "incorrect_parts": 0,
+          "approved": 0,
+          "old_on_exact": 0,
+          "quiet_wrong": 0
+        },
+        "single": {
+          "targets": 16,
+          "exact": 0,
+          "wrong": 8,
+          "old_on_wrong": 0,
+          "alert_wrong": 0,
+          "alert_exact": 0,
+          "partial": 8,
+          "incorrect_parts": 0,
+          "approved": 0,
+          "quiet_wrong": 8
+        }
+      }
+    },
+    "pets": {
+      "screen": {
+        "clean": {
+          "inputs": 120,
+          "invalid": 0,
+          "decodable": 120,
+          "unsupported": 0,
+          "previous": 3,
+          "alerts": 4,
+          "quiet": 116
+        },
+        "single": {
+          "inputs": 120,
+          "invalid": 34,
+          "decodable": 86,
+          "unsupported": 0,
+          "previous": 2,
+          "alerts": 7,
+          "quiet": 79
+        },
+        "additional_damaged_alerts_also_on_clean": 1
+      },
+      "protected": {
+        "targets": 120,
+        "intact_control": 120,
+        "wrong_key_refused": 120,
+        "two_bits_refused": 120,
+        "record_damage_refused": 120,
+        "exported": 120,
+        "exact": 120,
+        "wrong": 0
+      },
+      "fragmented": {
+        "clean": {
+          "targets": 16,
+          "exact": 15,
+          "wrong": 0,
+          "old_on_wrong": 0,
+          "alert_wrong": 0,
+          "alert_exact": 0,
+          "partial": 1,
+          "incorrect_parts": 0,
+          "approved": 0,
+          "old_on_exact": 0,
+          "quiet_wrong": 0
+        },
+        "single": {
+          "targets": 16,
+          "exact": 0,
+          "wrong": 10,
+          "old_on_wrong": 0,
+          "alert_wrong": 0,
+          "alert_exact": 0,
+          "partial": 6,
+          "incorrect_parts": 0,
+          "approved": 0,
+          "quiet_wrong": 10
+        }
+      }
+    },
+    "imagenette": {
+      "screen": {
+        "clean": {
+          "inputs": 120,
+          "invalid": 0,
+          "decodable": 120,
+          "unsupported": 0,
+          "previous": 1,
+          "alerts": 2,
+          "quiet": 118
+        },
+        "single": {
+          "inputs": 120,
+          "invalid": 40,
+          "decodable": 80,
+          "unsupported": 0,
+          "previous": 4,
+          "alerts": 9,
+          "quiet": 71
+        },
+        "additional_damaged_alerts_also_on_clean": 1
+      },
+      "protected": {
+        "targets": 120,
+        "intact_control": 120,
+        "wrong_key_refused": 120,
+        "two_bits_refused": 120,
+        "record_damage_refused": 120,
+        "exported": 120,
+        "exact": 120,
+        "wrong": 0
+      },
+      "fragmented": {
+        "clean": {
+          "targets": 16,
+          "exact": 16,
+          "wrong": 0,
+          "old_on_wrong": 0,
+          "alert_wrong": 0,
+          "alert_exact": 0,
+          "partial": 0,
+          "incorrect_parts": 0,
+          "approved": 0,
+          "old_on_exact": 0,
+          "quiet_wrong": 0
+        },
+        "single": {
+          "targets": 16,
+          "exact": 0,
+          "wrong": 11,
+          "old_on_wrong": 0,
+          "alert_wrong": 1,
+          "alert_exact": 0,
+          "partial": 5,
+          "incorrect_parts": 0,
+          "approved": 0,
+          "quiet_wrong": 10
+        }
+      }
+    },
+    "caltech": {
+      "screen": {
+        "clean": {
+          "inputs": 60,
+          "invalid": 0,
+          "decodable": 60,
+          "unsupported": 0,
+          "previous": 3,
+          "alerts": 5,
+          "quiet": 55
+        },
+        "single": {
+          "inputs": 60,
+          "invalid": 20,
+          "decodable": 40,
+          "unsupported": 0,
+          "previous": 4,
+          "alerts": 4,
+          "quiet": 36
+        },
+        "additional_damaged_alerts_also_on_clean": 0
+      },
+      "protected": {
+        "targets": 60,
+        "intact_control": 60,
+        "wrong_key_refused": 60,
+        "two_bits_refused": 60,
+        "record_damage_refused": 60,
+        "exported": 60,
+        "exact": 60,
+        "wrong": 0
+      },
+      "fragmented": {
+        "clean": {
+          "targets": 16,
+          "exact": 16,
+          "wrong": 0,
+          "old_on_wrong": 0,
+          "alert_wrong": 0,
+          "alert_exact": 1,
+          "partial": 0,
+          "incorrect_parts": 0,
+          "approved": 0,
+          "old_on_exact": 1,
+          "quiet_wrong": 0
+        },
+        "single": {
+          "targets": 16,
+          "exact": 0,
+          "wrong": 7,
+          "old_on_wrong": 0,
+          "alert_wrong": 0,
+          "alert_exact": 0,
+          "partial": 9,
+          "incorrect_parts": 0,
+          "approved": 0,
+          "quiet_wrong": 7
+        }
+      }
+    }
+  },
+  "retrospective": {
+    "intact-deep": {
+      "review": 113,
+      "previous": 0,
+      "alerts": 4,
+      "quiet": 109
+    },
+    "single-deep": {
+      "review": 81,
+      "previous": 2,
+      "alerts": 6,
+      "quiet": 75
+    },
+    "additional_also_on_clean": 3,
+    "up_to_64_pixels": 64,
+    "max_channel_change_at_most_8": 43
+  },
+  "post_trial_simulation": {
+    "cases": 81,
+    "exact_if_previously_protected": 81
+  },
+  "blind_automatic_error_rate": null
+}

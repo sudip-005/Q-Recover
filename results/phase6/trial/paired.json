@@ -1,0 +1,11 @@
+{
+  "groups": 16,
+  "injected": 96,
+  "exact_after_restoration_among_injected": 93,
+  "wrong_before_restoration": 62,
+  "wrong_among_injected": 62,
+  "paired_wrong_to_exact": 62,
+  "identical_features": 0,
+  "identical_probability": 62,
+  "clean_probability_higher": 0
+}

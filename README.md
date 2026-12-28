@@ -1,84 +1,227 @@
-# Q-Recover
+# ![Q-Recover · Find the fragments. Rebuild the photo. Verify the bytes.](docs/assets/recovery.svg)
 
-Can a recovery tool reconstruct the exact bytes of a fragmented JPEG and recognize when a piece is missing?
+<p align="center">
+  <a href="#try-the-demo"><strong>Try the demo</strong></a> &nbsp;·&nbsp;
+  <a href="#run-studio-locally"><strong>Run locally</strong></a> &nbsp;·&nbsp;
+  <a href="#how-recovery-works"><strong>How it works</strong></a> &nbsp;·&nbsp;
+  <a href="#research-results"><strong>Results</strong></a> &nbsp;·&nbsp;
+  <a href="docs/Q_Recover_Manual.pdf"><strong>92-page manual</strong></a>
+</p>
 
-**Phase 5.1 audit.** The revised default beam reader recovered **307/322 intact targets (95.34%)** on 80 additional photos and made zero false complete claims. It recovered 940/962 intact targets on the earlier replay, up from 936. The Phase 5 command now checks alternative solver exports against fixed-call beam. Confidence scores remain uncalibrated.
+**Could you spot a single wrong bit in a photograph that still opens?** Q-Recover reconstructs deleted JPEGs from scattered fragments on small NTFS volume images. Its interactive lab lets you break a photo into pieces, watch a graph neural network rank possible joins and check the recovered bytes against the original.
 
-[Audit and Phase 6 handoff](results/phase51/README.md) · [Run the reader](PHASE5.md#read-one-image) · [Independent results](results/phase51/default.csv)
+> [!IMPORTANT]
+> **Research software · Phases 1–9**
+>
+> A photo can look perfect and still contain damaged bytes. Q-Recover keeps blind results in review. Automatic approval without independent evidence remains disabled.
 
-**Original Phase 5 search results.** Beam search recovered **936/962 intact targets (97.30%)** on 240 new photos under a fixed scoring limit. Under the time limit it recovered 935. Neither run made a false complete claim. The uncapped Phase 4.2 reader recovered 941 but made one false claim. Quantum-inspired search trailed beam by 4.44 percentage points under equal time. On matched layouts, familiar photos scored 97.10% and fresh photos 97.30% with fixed-call beam.
+## Try the demo
 
-[Read the comparison and overfitting check](results/phase5/README.md) · [Run Phase 5](PHASE5.md#read-one-image) · [Reproduce the study](PHASE5.md#reproduce-the-comparisons) · [Frozen protocol](results/phase5/PROTOCOL.md)
+**No installation, spare disk or special hardware needed.** Open the [portable Studio file](docs/Q_Recover_Studio.html) on GitHub, choose **Download raw file**, then open the saved HTML in a recent desktop browser. If you already cloned the full repository, open `docs/Q_Recover_Studio.html` directly.
 
-**Phase 4.2 false recovery checks.** The reader now withholds complete JPEGs with malformed standard XMP or a strong competing claim on a fragment. On the audit replay, both incorrect complete files became verified partials. All 1,897 exact recoveries were preserved. On 160 new photos across five layouts, neither version made a false complete claim. One valid file became a partial, reducing exact recoveries from 621 to 620 of 640 intact targets.
+Choose **Demo tour** in **Recovery lab**. Advance with the green button after each run finishes.
 
-[Paired results and limitations](results/phase42/README.md) · [Run the Phase 4.1 reader](results/phase41/REPRODUCE.md#read-a-controlled-volume) · [Regression tests](test_acceptance.py)
+| Action | What to look for |
+| --- | --- |
+| **Delete & recover** | Five pieces of *Blue Ridge.jpg* survive after deletion. Drag the 3D disk or switch to the flat cluster map. |
+| **Show 3D path** | Follow the gold path through the graph. Select a node to inspect the next possible joins. Red marks moves blocked by the JPEG decoder. |
+| **Race readers** | On this example Q-Recover finds all 157,845 bytes, the Phase 3 reader keeps a 4 KiB prefix and PhotoRec finds no target. |
+| **Flip one bit** | The tour switches to a four-fragment photo. Compare the previews before revealing the two different hashes. |
+| **Verify signed copy** | A record saved before the simulated loss lets the lab correct one bit at byte offset 156,326 and verify the original bytes. |
+| **Overwrite tail** | Watch what happens when the final clusters disappear. A signature cannot replace missing data. |
+| **Show history** | Compare the three outcomes and export JSON before closing the tab. |
 
-**Phase 4.1 results.** On matched workloads, the revised JPEG fragment ranker reduced the train-to-test gap from **7.00 to 0.53 percentage points**. On all ten layouts it ranked the right link first 91.89% of the time versus 78.50% for the matched MLP. The two recovered 1,763 and 1,762 of 1,779 intact targets respectively. Their difference in file recovery remains inconclusive. The new decoder checks cost about three times the original reader time.
+The portable page replays **312 recorded cases** and computes graph scores and signature checks in your browser. The [live Python service](#run-studio-locally) runs the readers again and accepts your own test JPEG. Both use disposable simulations. The optional [ESP32 display](phase9/hardware/README.md) mirrors the virtual LED wall.
 
-[Generalization report](results/phase41/README.md) · [Run the revised reader](results/phase41/REPRODUCE.md) · [Fresh benchmark](results/phase41/fresh.csv) · [Frozen comparison](results/phase41/PROTOCOL.md)
+[Three-minute presentation script](PHASE9.md#a-three-minute-presentation) · [Interactive manual download](docs/Q_Recover_Manual.html) · [Browse the manual on GitHub](docs/Q_Recover_Manual.md)
 
-**Original Phase 4 results.** The GNN reader recovered **509/512 intact targets (99.41%)** on 80 fresh photos across nine layouts. It made zero incorrect complete claims. The adaptive Phase 3.5 reader recovered 449 and a simpler neural model recovered 508. All 60 extra recoveries over Phase 3.5 came from fully scattered fragments. Join ranking still weakened on new photos.
+## Run Studio locally
 
-[Results and overfitting checks](results/phase4/README.md) · [Run the GNN reader](PHASE4.md#run-the-selected-reader) · [Frozen checkpoints](results/phase4/models/) · [Workload results](results/phase4/fresh.csv)
+Use **Linux x86-64** or **Ubuntu 24.04 in WSL 2** on Windows, with Python 3.12. Start in a new working directory. The included model weights run on a CPU.
 
-**Phase 3.5 follow-up.** On 80 new photos across eight layouts, byte-exact recovery improved from 397 to 432 of 434 intact targets (99.54%). No damaged target was marked complete. After investigating the two misses, a further fix recovered both on replay. The 20-photo reserve remains unused.
-
-[Follow-up report and limitations](results/phase35/followup/README.md) · [Results by layout](results/phase35/followup/summary.csv) · [Evaluation history](results/phase35/followup/PROTOCOL.md)
-
-[Original Phase 3.5 report](PHASE35.md) · [Before and after](results/phase35/comparison.csv) · [Frozen protocol](results/phase35/PROTOCOL.md)
-
-[Phase 3 report and setup](PHASE3.md) · [Validation metrics](results/validation.json) · [Training metrics](results/train.json) · [Stress metrics](results/stress.json)
-
-## Carve deleted photos
-
-After the [Linux build steps](PHASE3.md#run-the-baseline), use a fresh destination for a controlled NTFS volume image.
-
-```bash
-python -m baseline sample.img artifacts/recovered
-```
-
-Check the exported byte ranges in `report.json`. Treat every complete image as a candidate until verified against an independent original.
-
-[Build or replay the pilot](PHASE2.md) · [Pilot results](phase2_results.json) · [Benchmark code](benchmark/)
-
-## Run the Phase 1 experiment
-
-Use Linux or Ubuntu in WSL with Python 3.12. From the repository root run
+### 1. Install the tools and clone the project
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y ntfs-3g python3-venv
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m pytest -q -s test_phase1.py
+sudo apt-get install -y git python3.12 python3.12-venv build-essential \
+  libjpeg-dev ntfs-3g testdisk bubblewrap
+git -c core.autocrlf=false clone --branch main https://github.com/sudip-005/Q-Recover.git
+cd Q-Recover
 ```
 
-Expect **8 passed** and a JSON record containing the source hash, JPEG hash, offset, dimensions and environment. The NTFS formatter may warn that its temporary file is not a bootable device. No mounting or administrator privileges are needed for tests. The generated image lives in pytest's temporary directory.
-
-## Extract a known file
-
-For an authorized, controlled NTFS volume image starting at byte zero, use a fresh output filename.
+### 2. Build the reader and launch the website
 
 ```bash
-python recover.py sample.img /photo.jpg recovered.jpg
+python3.12 -m venv ../qr
+source ../qr/bin/activate
+python -m pip install -r phase8/requirements.txt
+make
+python -m phase9.serve
 ```
 
-The reader opens the image read-only, looks up the file in the NTFS Master File Table and checks its data against the raw bytes. It validates the JPEG and rechecks the image hash before creating the output. The JPEG hash lets an evaluator compare it with an independently stored original. Successful decoding alone cannot prove an exact recovery.
+Open **[http://127.0.0.1:8090/](http://127.0.0.1:8090/)** on the same computer. Keep the terminal open. Stop the service with **Ctrl+C**. If the port is busy, run `python -m phase9.serve --port 8091` and use the printed address.
 
-[Experiment protocol and first run](PROTOCOL.md) · [Reader](recover.py) · [Tests](test_phase1.py)
+### 3. Try a photo you own
 
-## Roadmap
+Choose **Target file → Import JPEG**. Use a trusted, baseline, single-scan RGB or grayscale JPEG from 32 KiB to 1 MiB, at least 48 pixels per side and at most four million pixels. Start with one fragment and no damage. Repeat with five fragments, then introduce one bit flip. Compare the hashes in **History**.
 
-| Phase | Goal | Status |
-|---|---|---|
-| 1 | Define scoring and verify intact extraction | Passed |
-| 2 | Build a 300-photo pilot with block maps and controlled deletions | Passed |
-| 3 | Implement carving and compare with PhotoRec | Passed |
-| 3.5 | Test boundaries, damage, shuffled joins and independent photos | Follow-up complete |
-| 4 | [Train and evaluate a graph neural network for fragment joins](PHASE4.md) | [Generalization follow-up complete](results/phase41/README.md) |
-| 5 | Compare quantum-inspired search with classical solvers using the frozen prefix scorer | Next |
-| 6 | Calibrate confidence and integrate recovery | Planned |
-| 7 | Evaluate on held-out disk images | Planned |
-| 8 | Publish methods, limitations and reproducible results | Planned |
+<details>
+<summary><strong>Restart Studio, build a portable copy or fix a missing dependency</strong></summary>
+
+From the repository root, activate the environment in each new shell.
+
+```bash
+source ../qr/bin/activate
+command -v mkntfs ntfscp photorec
+python -m phase9.serve
+```
+
+- **Missing decoder** — Run `make -B` with the libjpeg development headers installed.
+- **PhotoRec unavailable** — Install TestDisk and restart Studio from a shell where `photorec` is on PATH.
+- **Import JPEG missing** — Use the local server. The portable file contains fixed cases.
+- **Rebuild the portable page** — Run `python -m phase9.build ../Q_Recover_Studio.html`. Choose a fresh filename and allow several minutes for all 312 cases.
+
+[Windows setup and troubleshooting](docs/Q_Recover_Manual.md) · [Studio requirements and controls](PHASE9.md)
+
+</details>
+
+## How recovery works
+
+Deleting a file can release its clusters while leaving the bytes behind. The reader must work out which pieces belong together and which order restores the JPEG. In the five-fragment demo, **the last piece is the first one on disk**.
+
+![The five fragments appear on disk as F5, F1, F3, F2, F4. File order starts at clusters 813, 3214, 1305, 3733 and 165.](docs/assets/fragment-order.svg)
+
+The diagram uses the recorded *Blue Ridge.jpg* run. Each NTFS cluster is 4,096 bytes. Four pieces contribute 32,768 bytes each, and the final piece contributes 26,773 bytes. The total is **157,845 bytes**.
+
+| Stage | Decision | Implementation |
+| --- | --- | --- |
+| Find | Which free clusters contain a JPEG header or a possible continuation? | [Carver](baseline/carve.py) · [Native decoder](baseline/decoder.c) |
+| Connect | Which runs could follow each other? Each run becomes a node. A directed edge represents a possible join. | [Graph builder](phase4/graph.py) · [Prefix evidence](phase4/context.py) |
+| Rank | Which next piece has the strongest support from the current bytes and possible later joins? The model also scores stopping. | [Prefix GNN](phase4/prefix_score.py) · [Frozen weights](results/phase41/models/) |
+| Search | Keep up to four promising paths and check JPEG structure, overlaps and conflicting claims. The default budget is 512 evaluations per header. | [Beam search](phase5/search.py) · [Export checks](phase4/acceptance.py) |
+| Review | Check the exported bytes against their source ranges. Use independent evidence to verify a file or retain matching ranges. | [Reader](phase6/reader.py) · [Block catalog](phase6/catalog.py) · [Viewer](phase6/viewer.py) |
+
+## Run a real recovery exercise
+
+After setup, stop Studio or activate the environment in a second terminal. The following commands generate a **16 MiB NTFS practice image** and run the same reader twice. Use new output directories each time.
+
+```bash
+python -m phase8.demo ../lab8
+python -m phase6.reader ../lab8/example.img ../review-a
+python -m phase6.reader ../lab8/example.img ../verified-a \
+  --known-sha256 ../lab8/trusted.txt
+```
+
+Open `../lab8/Q_Recover_Phase8_Demo.html` for a side-by-side view. For the underlying reports, open `../review-a/index.html` and `../verified-a/index.html`.
+
+| Example | Blind review | With trusted original hashes |
+| --- | --- | --- |
+| Split photo | Full candidate | **Complete** · original bytes match |
+| Wrong join | Full candidate that opens | **Rejected** · header and body came from different photos |
+| Missing tail | Partial prefix | **Partial** · the remaining bytes are unavailable |
+
+Read `outputs[].status` and `outputs[].reason` in `report.json` for the final decision. A nested beam result describes an earlier search step. Keep reports private because they include metadata and previews.
+
+<details>
+<summary><strong>Work on an authorized NTFS volume copy</strong></summary>
+
+Use an unmounted, read-only **regular file** with NTFS starting at byte zero. Write output to separate storage. This research reader supports volumes up to 256 MiB, 4 KiB clusters and aligned baseline JPEGs up to 4 MiB. The standard search is bounded to 256 graph runs and eight runs per file. Live drives and whole-disk dumps containing a partition table fall outside this workflow.
+
+```bash
+# Intact file with a known path inside NTFS
+python recover.py volume.img /photo.jpg ../extracted.jpg
+
+# Deleted file with no prior index
+python -m phase6.reader volume.img ../review-deep --deep
+
+# Independent whole-file inventory, one SHA-256 digest per line
+python -m phase6.reader volume.img ../verified --known-sha256 trusted.txt
+
+# Trusted catalog of original files and 512-byte ranges
+python -m phase6.reader volume.img ../ranges --block-index trusted-blocks.json
+```
+
+Run the mode that fits your evidence. Use `--deep` separately from trusted verification. A missing entry in an incomplete inventory can cause rejection. Preserve the offsets of verified ranges and leave gaps explicit. Never create an integrity reference from the candidate being checked.
+
+[Catalog and range guide](PHASE61.md) · [Independent reads](TRANSFER.md) · [Optional pre-loss protection](INTEGRITY.md)
+
+</details>
+
+## Research results
+
+**How often did the recovered bytes match?** Three readers saw the same 83 primary NTFS images. The 225 photographs recur across layouts, giving 935 placements. Of these, 743 retained every original byte and 192 were damaged or unavailable.
+
+| Reader | Exact among intact | Exact among all | Wrong full candidates | Partials |
+| --- | ---: | ---: | ---: | ---: |
+| **Q-Recover** | **721/743 · 97.04%** | **721/935 · 77.11%** | 54 | 149 |
+| Phase 3 baseline | 461/743 · 62.05% | 461/935 · 49.30% | 12 | 451 |
+| PhotoRec 7.2 | 54/743 · 7.27% | 54/935 · 5.78% | 0 | 0 |
+
+These are controlled JPEG workloads. The evaluator could compare full candidates to the originals after recovery. The blind reader did not have that evidence during search. The demo grid is a separate teaching exercise.
+
+### Why verification matters
+
+- **Silent damage.** In a separate 420-photo test, 149 single-bit faults failed JPEG validation. Of the remaining 271 corrupted images, only 29 raised a warning. **242 errors went undetected.** The same checks flagged 16 clean controls.
+- **Generalization.** A separate camera-tag audit recovered 20/32 intact photos blindly. The revised GNN improved join ranking, but its whole-file advantage over the matched MLP remained inconclusive.
+- **Prior protection.** A signed record created before loss and a separately trusted public key enabled 420/420 exact single-bit restorations in a controlled test. That result depends on prior preparation.
+
+**The 1% error target for blind automatic approval remains unmet.** With zero blind approvals, error among approved files is undefined.
+
+[Full tables](results/phase8/TABLES.md) · [Manuscript](MANUSCRIPT.md) · [Cross-phase audit](AUDIT.md) · [Integrity study](INTEGRITY.md)
+
+## Project map
+
+| Phase | Question | Guide and evidence |
+| --- | --- | --- |
+| 1 · Extraction | Can we copy an intact JPEG without changing its source? | [Protocol](PROTOCOL.md) · [Reader](recover.py) |
+| 2 · Benchmark | Can we recreate deletion and fragmentation with known answers? | [300-photo pilot](PHASE2.md) · [Counts](phase2_results.json) |
+| 3 · Carving | How much can we recover without a filename? | [Baseline and PhotoRec](PHASE3.md) · [Validation](results/validation.json) |
+| 3.5 · Robustness | What if the gaps contain unrelated bytes, or pieces were overwritten? | [Study](PHASE35.md) · [Follow-up](results/phase35/followup/README.md) |
+| 4 · Graph ranking | Can a model identify the next fragment on unseen photos? | [GNN](PHASE4.md) · [4.1 transfer](results/phase41/README.md) · [4.2 safeguards](results/phase42/README.md) |
+| 5 · Search | Which solver finds the best valid path under a fixed budget? | [Five solvers](PHASE5.md) · [5.1 audit](results/phase51/README.md) |
+| 6 · Confidence | When should we withhold a full image or save only a verified range? | [Review](PHASE6.md) · [6.1 localization](PHASE61.md) |
+| 7 · Evaluation | What survives new workloads and single-bit damage? | [Locked evaluation](PHASE7.md) · [7.1 audit](AUDIT.md) · [7.2 deep review](TRANSFER.md) · [7.3 integrity](INTEGRITY.md) |
+| 8 · Reproduction | Can someone else verify the research tables? | [Release guide](PHASE8.md) · [Anonymous counts](results/phase8/groups.csv) |
+| 9 · Studio | Can we see the whole process, including failures? | [9.1–9.8 tour](PHASE9.md) · [Web application](phase9/) · [LED wall](phase9/hardware/README.md) |
+
+## Verify the project
+
+Run these checks from the repository root with the compact environment active. Use Node.js 22 or newer for all Studio checks. The public table comparison uses anonymous counts. A successful `cmp` prints nothing.
+
+```bash
+python -m phase8.release
+python -m phase8.tables --out ../recomputed8.md
+cmp results/phase8/TABLES.md ../recomputed8.md
+python -m pytest -q -rs test_phase1.py test_phase8.py test_phase9.py
+```
+
+The Phase 8 inventory covers **312 files**. The source ZIP contains the research release. For the animated README, Studio and the manuals, use the full checkout. The [original Phase 8 branch](https://github.com/sudip-005/Q-Recover/tree/phase-8) retains the earlier README and source package.
+
+<details>
+<summary><strong>Run the full development suite</strong></summary>
+
+Use Node.js 22 or newer and g++ for browser and serial-protocol checks. Some tests also require Bubblewrap with unprivileged user namespaces and `libntfs-3g.so.89`. From the repository root, create a separate development environment.
+
+```bash
+python3.12 -m venv ../qr-dev
+source ../qr-dev/bin/activate
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+python -m pip install -r requirements-ml.txt -r requirements-protection.txt
+make
+python -m pytest -q -rs
+```
+
+Check skipped tests before comparing runs. Historical photo archives and private answer keys are separate from the public repository. A successful replay confirms the stored results. New accuracy claims require independently held-out data.
+
+</details>
+
+## Documentation
+
+| Resource | Best use |
+| --- | --- |
+| [Manual on GitHub](docs/Q_Recover_Manual.md) · [PDF](docs/Q_Recover_Manual.pdf) | Read the complete guide. Start on page 5 for setup, page 53 for review or page 83 for the presentation. |
+| [Searchable offline manual](docs/Q_Recover_Manual.html) | Download the HTML, open it locally and search by filename, command or symptom. |
+| [File index](docs/Repository_File_Index.csv) | Look up the purpose, location and GitHub source of each of the 333 files in the documented [Phase 9 snapshot](https://github.com/sudip-005/Q-Recover/tree/1912117b377f1dde6d15def088960cb73d49fcd8). |
+| [Command reference](docs/Command_Reference.md) | Check arguments and subcommands for 82 Python entry points. |
+
+The manuals pin the tested Phase 9 snapshot for reproducibility. Use the setup commands above for the latest `main` checkout.

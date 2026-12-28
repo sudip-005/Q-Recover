@@ -7,8 +7,8 @@ from itertools import pairwise
 from pathlib import Path
 
 from .photos import digest
-from .score import verify_copy
-from .volume import BLOCK
+from .score import validate_exports, verify_copy
+from .volume import BLOCK, allocated, bitmap
 
 
 def summary(c):
@@ -52,6 +52,8 @@ def evaluate(root, out, split):
             refs.append(data)
         for entry in group["images"]:
             image = root / "inputs" / split / entry["name"]
+            if image.stem in seen or entry["name"] != image.name:
+                raise ValueError("Invalid or repeated image")
             seen.add(image.stem)
             directory = out / image.stem / "qrecover"
             raw = image.read_bytes()
@@ -62,6 +64,11 @@ def evaluate(root, out, split):
                 t["clusters"][0] * BLOCK: (t, r)
                 for t, r in zip(entry["targets"], refs, strict=True)
             }
+            if len(targets) != len(refs):
+                raise ValueError("Repeated target header")
+            validate_exports(report["outputs"], directory)
+            bits = bitmap(image)
+            used = set()
             c = Counter(images=1, targets=len(targets))
             for t, _ in targets.values():
                 c["damaged" if t["damaged"] else "intact"] += 1
@@ -78,6 +85,13 @@ def evaluate(root, out, split):
                 names.add(filename)
                 data = (directory / filename).read_bytes()
                 verify_copy(raw, record, data)
+                for offset, n in record["extents"]:
+                    for cluster in range(
+                        offset // BLOCK, (offset + n - 1) // BLOCK + 1
+                    ):
+                        if cluster in used or allocated(bits, cluster):
+                            raise ValueError("Allocated or reused cluster")
+                        used.add(cluster)
                 position = record["header"]
                 target, reference = targets.get(position, (None, None))
                 if position in exported:

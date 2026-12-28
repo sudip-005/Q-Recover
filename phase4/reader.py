@@ -34,6 +34,8 @@ def predict(g, method, models):
 
 def search(raw, g, values, folder, *, cache=None, confirmation=None):
     """Use identical constraints, prefix evidence and beam budget for every ranker."""
+    if np.shape(values) != (g["edges"].shape[1],) or not np.isfinite(values).all():
+        raise ValueError("Invalid link scores")
     spans = g["spans"].tolist()
     chunks = [raw[a : a + n] for a, n in spans]
     blocks = [set(range(a, a + n, BLOCK)) for a, n in spans]
@@ -96,7 +98,7 @@ def search(raw, g, values, folder, *, cache=None, confirmation=None):
                         ):
                             continue
                         quality = value - peak - second / 2 - third / 4
-                        key = tuple(spans[k][0] for k in candidate), size
+                        key = extent_key(path_extents(spans, candidate, size))
                         completed[key] = max(
                             (quality, candidate, size),
                             completed.get(key, (-math.inf, (), 0)),
@@ -215,9 +217,12 @@ def export(
             if flags[h]["reason"] == "unconfirmed_path":
                 flags[h] = original[h]
     for head in flags:
-        path, _ = results.pop(head)
-        for node in path:
-            claimed.difference_update(blocks[node])
+        results.pop(head)
+    # A vetoed provisional candidate may overlap a valid later placement.
+    claimed.clear()
+    for path, size in results.values():
+        for offset, count in path_extents(spans, path, size):
+            claimed.update(range(offset, offset + count, BLOCK))
     records = []
     for head in headers:
         diagnostic = flags.get(head, {})
