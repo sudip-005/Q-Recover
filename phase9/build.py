@@ -9,18 +9,32 @@ from tempfile import TemporaryDirectory
 
 from phase8.tables import RESULTS
 
-from .engine import LEVELS, NAMES, Volume, file_info, sample, weights
+from .backend.engine import LEVELS, NAMES, Volume, file_info, sample, weights
 
-BASE = Path(__file__).resolve().parent
-FILES = (
-    "style.css",
-    "disk.js",
-    "network.js",
-    "studio.js",
-    "showcase.css",
-    "showcase.js",
-    "wall.js",
-)
+FRONTEND = Path(__file__).resolve().parent / "frontend"
+# The live service and offline builder use exactly the same script order.
+BUNDLES = {
+    "style.css": ("style.css",),
+    "showcase.css": ("showcase.css",),
+    "disk.js": ("9.2-virtual-disk/disk.js",),
+    "network.js": ("9.4-gnn-explorer/network.js",),
+    "studio.js": (
+        "9.1-dashboard/studio.js",
+        "9.3-deletion-and-damage/controls.js",
+        "9.2-virtual-disk/fragments.js",
+        "9.4-gnn-explorer/inspector.js",
+        "9.1-dashboard/session.js",
+    ),
+    "presentation.js": ("presentation.js",),
+    "race.js": ("9.5-reader-comparison/race.js",),
+    "playbacks.js": (
+        "9.7-recovery-path/path.js",
+        "9.5-reader-comparison/playback.js",
+    ),
+    "integrity.js": ("9.6-integrity-lab/integrity.js",),
+    "tour.js": ("9.1-dashboard/tour.js",),
+    "wall.js": ("9.8-led-wall/wall.js",),
+}
 
 
 def encode(obj):
@@ -68,11 +82,12 @@ def inputs(v, sources, token=None):
 
 
 def render(data):
-    template = (BASE / "index.html").read_text()
-    for f in FILES:
-        template = template.replace("/*" + f + "*/", (BASE / f).read_text())
-    template = template.replace("FONTDATA", (BASE / "inter.b64").read_text().strip())
-    template = template.replace("FONTLICENSE", (BASE / "Inter-LICENSE.txt").read_text())
+    template = (FRONTEND / "index.html").read_text()
+    for marker, paths in BUNDLES.items():
+        source = "".join((FRONTEND / path).read_text(encoding="utf-8") for path in paths)
+        template = template.replace(f"/*{marker}*/", source)
+    template = template.replace("FONTDATA", (FRONTEND / "inter.b64").read_text().strip())
+    template = template.replace("FONTLICENSE", (FRONTEND / "Inter-LICENSE.txt").read_text())
     return template.replace("/*DATA*/", encode(data))
 
 
