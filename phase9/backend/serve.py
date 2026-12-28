@@ -7,6 +7,7 @@ import secrets
 import subprocess
 import sys
 import threading
+import webbrowser
 from contextlib import suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -118,6 +119,8 @@ class Site(BaseHTTPRequestHandler):
                     env={
                         **os.environ,
                         "TMPDIR": scratch,
+                        "TEMP": scratch,
+                        "TMP": scratch,
                         "OPENBLAS_NUM_THREADS": "1",
                         "OMP_NUM_THREADS": "1",
                     },
@@ -151,8 +154,13 @@ def main():
     else:
         parser = argparse.ArgumentParser(description=__doc__)
         parser.add_argument("--port", type=int, default=8090)
-        with site(parser.parse_args().port) as server:
-            print(f"Open http://{server.authority}/", flush=True)
+        parser.add_argument("--open", action="store_true", help="Launch the default browser")
+        args = parser.parse_args()
+        with site(args.port) as server:
+            url = f"http://{server.authority}/"
+            print(f"Open {url}", flush=True)
+            if args.open:
+                webbrowser.open(url)
             with suppress(KeyboardInterrupt):
                 server.serve_forever()
 

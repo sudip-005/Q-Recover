@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 import math
-import resource
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -20,6 +19,37 @@ from .scoring import METHODS, score
 SEEDS = (42, 43, 44)
 WIDTH = 4
 STOP = 0.98
+
+
+def peak_kib():
+    """Report peak resident memory in KiB on Linux and Windows."""
+    import sys
+
+    if sys.platform == "win32":
+        import ctypes as c
+        from ctypes import wintypes
+
+        class Counters(c.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD),
+                ("page_faults", wintypes.DWORD),
+                ("peak_working_set", c.c_size_t),
+                ("other_counts", c.c_size_t * 7),
+            ]
+
+        counters = Counters()
+        counters.cb = c.sizeof(counters)
+        current = c.windll.kernel32.GetCurrentProcess
+        current.restype = wintypes.HANDLE
+        query = c.windll.psapi.GetProcessMemoryInfo
+        query.argtypes = (wintypes.HANDLE, c.POINTER(Counters), wintypes.DWORD)
+        if not query(current(), c.byref(counters), counters.cb):
+            raise c.WinError()
+        return counters.peak_working_set // 1024
+
+    import resource
+
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
 
 
 def predict(g, method, models):
@@ -284,7 +314,7 @@ def recover(image, out, method, models):
         method=method,
         seconds=time.perf_counter() - start,
         probes=probes,
-        peak_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        peak_kib=peak_kib(),
     )
     if method != "baseline":
         # Static candidates and unmasked scores allow independent ranking checks.

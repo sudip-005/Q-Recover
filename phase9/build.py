@@ -45,7 +45,7 @@ def encode(obj):
 
 def benchmark():
     """Keep historical results separate from new timings and simulated outcomes."""
-    text = (RESULTS / "phase8/TABLES.md").read_text()
+    text = (RESULTS / "phase8/TABLES.md").read_text(encoding="utf-8")
     readers, solvers = [], []
     for line in text.splitlines():
         if not line.startswith("| "):
@@ -82,12 +82,12 @@ def inputs(v, sources, token=None):
 
 
 def render(data):
-    template = (FRONTEND / "index.html").read_text()
+    template = (FRONTEND / "index.html").read_text(encoding="utf-8")
     for marker, paths in BUNDLES.items():
         source = "".join((FRONTEND / path).read_text(encoding="utf-8") for path in paths)
         template = template.replace(f"/*{marker}*/", source)
-    template = template.replace("FONTDATA", (FRONTEND / "inter.b64").read_text().strip())
-    template = template.replace("FONTLICENSE", (FRONTEND / "Inter-LICENSE.txt").read_text())
+    template = template.replace("FONTDATA", (FRONTEND / "inter.b64").read_text(encoding="utf-8").strip())
+    template = template.replace("FONTLICENSE", (FRONTEND / "Inter-LICENSE.txt").read_text(encoding="utf-8"))
     return template.replace("/*DATA*/", encode(data))
 
 
@@ -112,7 +112,7 @@ def record(folder):
 
 
 def bundle(folder, out):
-    base = json.loads((folder / "base.json").read_text())
+    base = json.loads((folder / "base.json").read_text(encoding="utf-8"))
     base["benchmark"] = benchmark()
     traces = {}
     pool = {}
@@ -121,7 +121,7 @@ def bundle(folder, out):
             for mode, levels in LEVELS.items():
                 for level in levels:
                     key = f"{i}-{n}-{mode}-{level}"
-                    trace = json.loads((folder / (key + ".json")).read_text())
+                    trace = json.loads((folder / (key + ".json")).read_text(encoding="utf-8"))
                     sample_info = base["samples"][i]
                     if trace["original"] != sample_info["hash"]:
                         raise ValueError("Sample differs from the recorded input")

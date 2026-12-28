@@ -79,7 +79,7 @@ def assess(folder, records, raw, header, original, ms):
 
 
 def photo(image, raw, header, original):
-    exe = shutil.which("photorec")
+    exe = shutil.which("photorec_win.exe" if os.name == "nt" else "photorec")
     if not exe:
         return {"status": "unavailable"}
     dest = image.parent / "photo"

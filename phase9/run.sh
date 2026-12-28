@@ -9,7 +9,7 @@ if [[ $(basename -- "$studio") != phase9 ]]; then
     exit 1
 fi
 
-for tool in python3.12 make cc mkntfs; do
+for tool in python3.12 make cc; do
     if ! command -v "$tool" >/dev/null; then
         echo "Missing $tool. See phase9/README.md for the Ubuntu packages." >&2
         exit 1

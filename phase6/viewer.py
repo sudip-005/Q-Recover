@@ -41,7 +41,7 @@ def render(report, folder, *, standalone_demo=None):
     if standalone_demo:
         info["json"] = uri(json.dumps(report, indent=2).encode(), "application/json")
     encoded = json.dumps(info, allow_nan=False).replace("<", "\\u003c")
-    template = Path(__file__).with_name("viewer.html").read_text()
+    template = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
     out = standalone_demo or folder / "index.html"
     with out.open("x", encoding="utf-8") as f:
         f.write(template.replace("/*REPORT*/", encoded))

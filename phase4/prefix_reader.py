@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import resource
 import time
 from pathlib import Path
 
@@ -13,7 +12,7 @@ from .context import enrich
 from .graph import graph, read_volume
 from .prefix_score import METHODS, predict
 from .reader import predict as original
-from .reader import search
+from .reader import peak_kib, search
 
 COMPARISON = ("gnn", "rule", *METHODS)
 
@@ -62,7 +61,7 @@ def recover(image, out, models, reference, methods):
             + base_time
             + (0 if m == "gnn" else extra),
             "probes": initial + calls + (0 if m == "gnn" else int(g["context_calls"])),
-            "peak_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+            "peak_kib": peak_kib(),
         }
         np.savez_compressed(folder / "actions.npz", **g, values=values)
         (folder / "report.json").write_text(json.dumps(report) + "\n")

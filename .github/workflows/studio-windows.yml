@@ -1,0 +1,24 @@
+name: Studio on Windows
+on:
+  push:
+    branches: [phase-9]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: Studio test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Launch Studio tests from the Windows installer
+        shell: cmd
+        working-directory: Studio test
+        run: call phase9\run.cmd --test
