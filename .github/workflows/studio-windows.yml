@@ -22,3 +22,14 @@ jobs:
         shell: cmd
         working-directory: Studio test
         run: call phase9\run.cmd --test
+      - name: Check ZIP launch and a folder-only installation
+        working-directory: Studio test
+        shell: pwsh
+        run: |
+          git archive --format=zip --output=studio.zip HEAD
+          Expand-Archive -LiteralPath studio.zip -DestinationPath "Extracted ZIP"
+          python phase9/windows/smoke.py "Extracted ZIP"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git archive --format=zip --output=folder.zip HEAD phase9
+          Expand-Archive -LiteralPath folder.zip -DestinationPath "Folder only"
+          python phase9/windows/smoke.py "Folder only"
