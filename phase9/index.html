@@ -10,7 +10,8 @@
     <meta name="color-scheme" content="dark" />
     <title>Q-Recover Studio · Recovery lab</title>
     <style>
-      /*style.css*/
+            /*style.css*/
+      /*showcase.css*/
     </style>
     <!-- FONTLICENSE -->
   </head>
@@ -27,6 +28,9 @@
         <nav aria-label="Workspace">
           <button data-page="lab" aria-selected="true"><i data-icon="lab"></i>Recovery lab</button>
           <button data-page="gnn"><i data-icon="network"></i>GNN explorer</button>
+          <button data-page="race"><i data-icon="bars"></i>Compare</button>
+          <button data-page="integrity"><i data-icon="shield"></i>Integrity</button>
+          <button data-page="wall"><i data-icon="grid"></i>LED wall</button>
           <button data-page="history"><i data-icon="history"></i>Run history</button>
         </nav>
         <div class="tools">
@@ -38,6 +42,17 @@
       </div>
     </header>
     <main class="shell">
+      <aside id="guide" hidden>
+        <div>
+          <small id="position"></small>
+          <h3 id="cue"></h3>
+          <p id="script"></p>
+        </div>
+        <div class="actions">
+          <button id="exitTour" class="btn small">Exit</button
+          ><button id="nextScene" class="btn primary"></button>
+        </div>
+      </aside>
       <section id="lab">
         <div class="intro">
           <div>
@@ -45,7 +60,8 @@
             <p>Simulate file loss and watch the recovery engine reconstruct a JPEG.</p>
           </div>
           <div class="actions">
-            <button id="reset" class="btn"><i data-icon="reset"></i>Reset</button
+            <button class="btn" id="tour"><i data-icon="show"></i>Demo tour</button
+            ><button id="reset" class="btn"><i data-icon="reset"></i>Reset</button
             ><button id="run" class="btn primary"><i data-icon="play"></i><span>Run recovery</span></button>
           </div>
         </div>
@@ -214,7 +230,8 @@
             </div>
             <div class="key">
               <span style="--c:var(--mint)">Selected run</span><span style="--c:#a08bff">Top link</span
-              ><span style="--c:#5fa4ff">Other run</span>
+              ><span style="--c:#5fa4ff">Other run</span><span style="--c:#ff8279">Blocked</span
+              ><span style="--c:#ffcc77">Read order</span>
             </div>
           </article>
           <article class="panel matrix">
@@ -239,6 +256,16 @@
               >
             </div>
           </article>
+          <article class="panel wideRow" id="pathPanel">
+            <div class="head">
+              <h2><i data-icon="layers"></i>Recovered path</h2>
+              <button class="btn small" id="pathPlay">Play path</button>
+            </div>
+            <div class="inset">
+              <div id="pathNodes"></div>
+              <p class="muted" id="pathNote"></p>
+            </div>
+          </article>
           <article class="panel summary">
             <div class="head">
               <h2><i data-icon="cpu"></i>Model inspection</h2>
@@ -246,6 +273,139 @@
             </div>
             <div id="model"></div>
           </article>
+        </div>
+      </section>
+      <section id="race" hidden>
+        <div class="intro">
+          <div>
+            <h1>Reader comparison</h1>
+            <p class="caseName"></p>
+          </div>
+          <div class="actions">
+            <button class="btn back">Edit case</button
+            ><button class="btn primary" id="startRace">Start race</button>
+          </div>
+        </div>
+        <div class="workspace">
+          <article class="panel">
+            <div class="head">
+              <h2><i data-icon="bars"></i>Same disk, three readers</h2>
+              <span class="tag" id="raceKind"></span>
+            </div>
+            <div id="lanes"></div>
+            <div class="panelNote" id="timing"></div>
+          </article>
+          <article class="panel">
+            <div class="head">
+              <h2><i data-icon="layers"></i>Output evidence</h2>
+            </div>
+            <div class="inset" id="raceStats"></div>
+          </article>
+          <article class="panel wideRow">
+            <div class="head">
+              <h2>Phase 8 benchmark</h2>
+              <div class="switch" id="metric">
+                <button aria-pressed="true">Intact</button><button aria-pressed="false">All</button>
+              </div>
+            </div>
+            <div class="inset">
+              <div id="bench"></div>
+              <p class="muted" id="benchNote"></p>
+              <details>
+                <summary>Search strategies on shared graphs</summary>
+                <div id="solvers"></div>
+                <p class="muted">
+                  Exact matches out of 160 at 512 calls per header. Multiple scores show three random seeds.
+                  Alternative methods also use a separate beam confirmation pass.
+                </p>
+              </details>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="integrity" hidden>
+        <div class="intro">
+          <div>
+            <h1>Integrity lab</h1>
+            <p class="caseName"></p>
+          </div>
+          <div class="actions">
+            <button class="btn back">Edit case</button
+            ><button id="verifyRun" class="btn primary">Run recovery</button>
+          </div>
+        </div>
+        <div id="proofPanel"></div>
+      </section>
+      <section id="wall" hidden>
+        <div class="intro">
+          <div>
+            <h1>LED wall</h1>
+            <p class="caseName"></p>
+          </div>
+          <div class="actions">
+            <button class="btn back">Edit case</button
+            ><button id="wallRun" class="btn primary">Run recovery</button>
+          </div>
+        </div>
+        <div class="workspace">
+          <article class="panel">
+            <div class="head">
+              <h2><i data-icon="grid"></i>Cluster matrix</h2>
+              <span class="tag" id="ledMode">16 × 16</span>
+            </div>
+            <div class="ledStage">
+              <canvas
+                width="600"
+                height="600"
+                id="ledScreen"
+                aria-label="Virtual 16 by 16 LED matrix. Each dot represents 16 clusters."
+              ></canvas>
+            </div>
+            <div id="ledLegend" class="key"></div>
+          </article>
+          <div class="stack">
+            <article class="panel">
+              <div class="head">
+                <h2>Disk activity</h2>
+                <span class="tag">4,096 clusters</span>
+              </div>
+              <div class="inset">
+                <h3 id="ledTitle"></h3>
+                <p class="muted" id="ledText"></p>
+                <div id="ledStats"></div>
+                <p class="muted">
+                  Each light represents 16 clusters in disk order. Damage takes priority over read-back, file
+                  and background colors.
+                </p>
+              </div>
+            </article>
+            <article class="panel">
+              <div class="head">
+                <h2><i data-icon="cpu"></i>ESP32 mirror</h2>
+                <span id="serialState" class="tag">Virtual only</span>
+              </div>
+              <div class="inset">
+                <p class="muted" id="serialNote">
+                  The simulation works on screen. To mirror it, connect a programmed ESP32 by USB and select
+                  its serial port.
+                </p>
+                <button class="btn" id="serial">Connect ESP32</button>
+                <details>
+                  <summary>Hardware setup</summary>
+                  <p class="muted">
+                    Use the optional 16 × 16 addressable LED panel with the supplied firmware. The link sends
+                    color indices only. Close the serial monitor before connecting.
+                  </p>
+                  <a
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href="https://github.com/sudip-005/Q-Recover/tree/phase-9/phase9/hardware"
+                    >Wiring guide and firmware</a
+                  >
+                </details>
+              </div>
+            </article>
+          </div>
         </div>
       </section>
       <section id="history" hidden>
@@ -283,7 +443,10 @@
       /*network.js*/
     </script>
     <script>
-      /*studio.js*/
+            /*studio.js*/
+      /*showcase.js*/
+      /*wall.js*/
+      boot();
     </script>
   </body>
 </html>

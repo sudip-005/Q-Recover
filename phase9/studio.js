@@ -1,5 +1,7 @@
 'use strict';
 const icons = {
+  shield: 'M12 2 3 6v6c0 5 5 8 9 10 4-2 9-5 9-10V6ZM8 12l3 3 5-6',
+  show: 'M3 3h18v14H3zM12 17v4M8 21h8M10 7l5 3-5 3z',
   lab: 'M9 3h6M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 13h8',
   network:
     'M14.8 5a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 1 1 5.6 0 M8 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M22 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M6.5 15.4l4.1-8M13.4 7.4l4.1 8M8 18h8',
@@ -106,7 +108,7 @@ el('modal').onclick = (e) => {
 function help() {
   modal(
     'Using Q-Recover Studio',
-    '<p><b>1 · Set up a file.</b> Select a test JPEG and split it into up to eight runs. Each cluster stores 4 KiB. The disk uses 16 tracks with 256 clusters each, starting at the inner ring.</p><p><b>2 · Simulate loss.</b> Switch deletion off to see the stored layout, then on to release the clusters. This models deletion by scattering bytes into free NTFS space. It never deletes a real file. Bit flips change scan bytes. Overwrite replaces whole clusters from the end, rounded up.</p><p><b>3 · Recover.</b> Compare the blind reader’s candidate against the lab original. The graph ranks possible joins. Independent evidence is still required to confirm file integrity.</p><p>' +
+    '<p><b>Presenting?</b> Select Demo tour in Recovery lab. Use the highlighted button to advance at your own pace. Manual changes to the case end the tour.</p><p><b>1 · Set up a file.</b> Select a test JPEG and split it into up to eight runs. Each cluster stores 4 KiB. The disk uses 16 tracks with 256 clusters each, starting at the inner ring.</p><p><b>2 · Simulate loss.</b> Switch deletion off to see the stored layout, then on to release the clusters. This models deletion by scattering bytes into free NTFS space. It never deletes a real file. Bit flips change scan bytes. Overwrite replaces whole clusters from the end, rounded up.</p><p><b>3 · Recover.</b> Compare the blind reader’s candidate against the lab original. The graph ranks possible joins. Independent evidence is still required to confirm file integrity.</p><p>' +
       (portable
         ? 'Portable mode uses recorded Q-Recover runs for 312 combinations. The browser recalculates GNN scores. To use your own JPEG, run the local server with <code>python -m phase9.serve</code>'
         : 'Local mode runs the reader in a separate process on a disposable NTFS image. The original file remains unchanged. Uploads stay on this computer.') +
@@ -122,11 +124,13 @@ el('gnnHelp').onclick = () =>
   );
 function navigate(next) {
   stopWalk();
+  stopPath();
   page = next;
-  for (const id of ['lab', 'gnn', 'history']) el(id).hidden = next !== id;
+  for (const id of ['lab', 'gnn', 'race', 'integrity', 'wall', 'history']) el(id).hidden = next !== id;
   all('nav button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.page === next)));
   if (next === 'gnn') showRank();
   if (next === 'history') showHistory();
+  refreshScene();
   disk.dirty = true;
   window.scrollTo(0, 0);
 }
@@ -243,6 +247,7 @@ function status() {
   el('reset').disabled = running;
   el('explore').disabled = !state.deleted || !trial?.graph.nodes.length;
   el('gnn').setAttribute('aria-busy', String(loading));
+  refreshScene();
 }
 function setup() {
   const item = current();
@@ -288,6 +293,7 @@ el('amount').oninput = (e) => {
   change(true);
 };
 el('deleted').onclick = () => {
+  clearScene();
   state.deleted = !state.deleted;
   if (!trial) return change();
   stopWalk();
@@ -435,6 +441,7 @@ function stopWalk() {
   el('walk').innerHTML = icon('play') + 'Step through';
 }
 el('walk').onclick = () => {
+  stopPath();
   if (walkTimer) {
     stopWalk();
     return;
@@ -479,6 +486,7 @@ function apply(t) {
   showRank();
 }
 function change(delay = false) {
+  clearScene();
   revision++;
   const rev = revision;
   stopWalk();
@@ -503,6 +511,7 @@ function change(delay = false) {
       apply(t);
     } catch (e) {
       if (revision === rev) {
+        leaveTour();
         notice(e.message);
         if (state.file === 'custom' && !custom.url) {
           custom = null;
@@ -518,7 +527,7 @@ function change(delay = false) {
     }
   };
   if (delay && !portable) timer = setTimeout(prepare, 240);
-  else prepare();
+  else return prepare();
 }
 function details(entry) {
   const result = entry.result;
@@ -602,9 +611,12 @@ function saveRun() {
     result: result || null,
     mode: portable ? 'recorded' : 'local',
     faults: trial.faults,
+    readers: trial.race.map((r, i) => ({ reader: readers[i], ...r })),
+    runs: trial.runs,
     nodes: trial.graph.nodes.length,
     actions: trial.graph.arcs.length,
   };
+  lastRun = entry;
   archive.unshift(entry);
   archive.length = Math.min(archive.length, 20);
   disk.update(trial.runs, trial.faults, true, result?.extents || []);
@@ -622,7 +634,7 @@ function saveRun() {
     '</button></div>';
   el('detailRun').onclick = () => details(entry);
   if (page === 'history') showHistory();
-  if (page !== 'lab') notice(title + ' · See run history');
+  refreshScene();
 }
 function endRun() {
   running = false;
@@ -632,6 +644,7 @@ function endRun() {
 }
 el('run').onclick = async () => {
   if (running) {
+    leaveTour();
     revision++;
     request?.abort();
     endRun();
@@ -640,6 +653,7 @@ el('run').onclick = async () => {
     return;
   }
   if (!state.deleted || !trial) return;
+  clearScene();
   const rev = ++revision;
   running = true;
   setup();
@@ -657,6 +671,7 @@ el('run').onclick = async () => {
       apply(data);
     } catch (e) {
       if (rev === revision) {
+        leaveTour();
         endRun();
         box.hidden = true;
         notice(e.message);
@@ -699,7 +714,7 @@ el('run').onclick = async () => {
     );
     showRank();
     saveRun();
-    if (page === 'lab' && box.getBoundingClientRect().bottom > innerHeight)
+    if (scene < 0 && page === 'lab' && box.getBoundingClientRect().bottom > innerHeight)
       box.scrollIntoView({ block: 'center', behavior: reduced ? 'instant' : 'smooth' });
   };
   requestAnimationFrame(draw);
@@ -718,7 +733,11 @@ function showHistory() {
             r.count +
             (r.count === 1 ? ' fragment · ' : ' fragments · ') +
             r.damage +
-            '</p></div><span class="swatch" style="--c:' +
+            '</p>' +
+            (r.signedCheck?.status === 'verified_repair'
+              ? '<span class="signBadge">Signed repair verified separately</span>'
+              : '') +
+            '</div><span class="swatch" style="--c:' +
             (r.result?.exact ? color[6] : color[5]) +
             '">' +
             r.title +
@@ -762,10 +781,12 @@ function loop(t) {
   const dt = Math.min(t - last, 100);
   last = t;
   const time = reduced ? 0 : t;
+  updatePlaybacks(t);
+  paintWall(t);
   if (page === 'lab') {
     disk.tick(time, dt, progress);
     if (!el('surface').classList.contains('expanded')) mini.draw(time, graphData(), rank, active);
-  } else if (page === 'gnn') large.draw(time, graphData(), rank, active);
+  } else if (page === 'gnn') large.draw(time, graphData(), rank, active, route.slice(0, reveal));
 }
 async function boot() {
   document.body.inert = true;
@@ -788,4 +809,3 @@ async function boot() {
     console.error(e);
   }
 }
-boot();

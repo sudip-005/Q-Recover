@@ -193,3 +193,171 @@ def test_loopback_requests():
         finally:
             server.shutdown()
             t.join(timeout=5)
+
+
+def test_study_data_is_separate():
+    from phase9.build import benchmark
+
+    table = benchmark()
+    assert table["readers"][0] == ["Q-Recover", [721, 743], [721, 935], 54]
+    assert len(table["solvers"]) == 5
+
+
+def test_signed_copy_limits(original):
+    from phase9.compare import preloss, signed_check
+
+    signed = preloss(original)
+    assert signed_check(signed, original)["status"] == "verified_original"
+    one, _ = damage(original, "flip", 1)
+    proof = signed_check(signed, one)
+    assert proof["status"] == "verified_repair" and proof["restored"] == sha(original)
+    for damaged in (damage(original, "flip", 2)[0], original[:-1], bytes(1)):
+        assert signed_check(signed, damaged)["status"] == "unverified"
+    assert signed_check(preloss(sample(1)), original)["status"] == "unverified"
+
+
+def test_comparison_rejects_invented_bytes(tmp_path):
+    from phase9.compare import assess
+
+    (tmp_path / "test").write_bytes(b"yes")
+    record = {"header": 0, "status": "complete", "name": "test", "extents": [[0, 3]]}
+    with pytest.raises(ValueError):
+        assess(tmp_path, [record], b"bad", 0, b"yes", 1)
+    assert assess(tmp_path, [record], b"yes", 0, b"no", 2)["status"] == "different"
+
+
+@ntfs
+def test_optional_photorec(disk, original, monkeypatch):
+    from phase9 import compare
+
+    monkeypatch.setattr(compare.shutil, "which", lambda name: None)
+    trace = disk.simulate(original, 5, "clean", 0)
+    assert trace["race"][0]["status"] == "exact"
+    assert trace["race"][1]["status"] == "partial"
+    assert trace["race"][2] == {"status": "unavailable"}
+
+
+@pytest.mark.skipif(
+    not shutil.which("node") or not shutil.which("g++"),
+    reason="Needs Node and C++ for the hardware protocol check",
+)
+def test_serial_protocol(tmp_path):
+    src = Path(__file__).parent / "phase9"
+    js = (src / "wall.js").read_text()
+    # Use the exact JS encoder from the app on a virtual 4,096-cluster disk.
+    output = subprocess.check_output(
+        [
+            "node",
+            "-e",
+            js[: js.index("async function disconnectPanel")]
+            + """
+const cells=new Uint8Array(4096);
+cells[16]=4;cells[18]=5;cells[359]=6;
+process.stdout.write(packet(frameCodes(cells,1)));
+""",
+        ]
+    )
+    runner = tmp_path / "panel.cpp"
+    runner.write_text("""
+#include "Panel.h"
+#include <iostream>
+#include <cassert>
+int main(){
+    Panel panel;
+    char c;
+    int n=0;
+    while(std::cin.get(c))if(panel.feed(c))n++;
+    assert(n==1);
+    assert(panel.pixels[1]==5 && panel.pixels[22]==6 && panel.pixels[255]==8);
+    assert(Panel::position(16)==31 && Panel::position(31)==16);
+}
+""")
+    exe = tmp_path / "panel"
+    subprocess.run(
+        [
+            "g++",
+            "-std=c++11",
+            "-Wall",
+            "-Werror",
+            "-I",
+            str(src / "hardware" / "StudioMatrix"),
+            str(runner),
+            "-o",
+            str(exe),
+        ],
+        check=True,
+    )
+    assert len(output) == 264
+    subprocess.run(
+        [str(exe)],
+        input=output + b"junk\n" + output[:4] + b"1" + output[5:] + b"x" * 513 + b"\n",
+        check=True,
+    )
+
+
+@ntfs
+@pytest.mark.skipif(not shutil.which("node"), reason="Needs Node with WebCrypto")
+def test_browser_verifies_only_the_target(disk, original):
+    root = Path(__file__).parent / "phase9"
+    js = (root / "showcase.js").read_text()
+    trace = disk.simulate(original, 4, "flip", 1)
+    assert trace["race"][0]["status"] == "different"
+    assert trace["race"][0]["hash"] == trace["rows"][0]["hash"]
+    assert trace["race"][2]["status"] in ("none", "unavailable", "different")
+    code = js[js.index("const unpack") : js.index("function downloadVerified")]
+    subprocess.run(
+        [
+            "node",
+            "-e",
+            code
+            + """
+const crypto=require('node:crypto').webcrypto;
+const assert=require('node:assert/strict');
+const t=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
+(async()=>{
+  const src=outputBytes(t);
+  assert.equal(await digest(src),t.rows[0].hash);
+  const fixed=await verifySigned(src,t.proof,t.original);
+  assert.equal(await digest(fixed),t.original);
+  await assert.rejects(verifySigned(src,t.proof,t.payload));
+  src[33]^=1;
+  await assert.rejects(verifySigned(src,t.proof,t.original));
+})().catch(e=>{console.error(e);process.exitCode=1});
+""",
+        ],
+        input=json.dumps(trace),
+        text=True,
+        check=True,
+        timeout=10,
+    )
+
+
+@ntfs
+def test_custom_photo_loopback():
+    """Exercise the real local worker with an input outside the portable set."""
+    image = sample(0, variant=3)
+    with site(0) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            c = HTTPConnection(server.authority, timeout=62)
+            c.request(
+                "POST",
+                "/trial/custom-4-flip-1",
+                image,
+                {
+                    "Origin": "http://" + server.authority,
+                    "X-Studio-Key": server.key,
+                },
+            )
+            response = c.getresponse()
+            assert response.status == 200
+            t = json.loads(response.read())
+            c.close()
+            assert t["original"] == sha(image)
+            assert t["payload"] != t["original"]
+            assert len(t["race"]) == 3
+            assert t["race"][0]["status"] != "exact"
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)

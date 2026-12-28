@@ -4,6 +4,7 @@ import base64
 import io
 import math
 import random
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -16,6 +17,8 @@ from phase4.prefix_score import features
 from phase5.reader import MODELS, PINNED
 from phase6.reader import check_bytes, recover, sha
 from recover import validate_jpeg
+
+from .compare import comparison, elapsed, encode_bytes, preloss, signed_check
 
 N = SIZE // BLOCK
 NAMES = ("Blue Ridge.jpg", "Solar dunes.jpg", "Polar lights.jpg")
@@ -197,6 +200,7 @@ class Volume:
 
     def simulate(self, original, count, mode, level):
         validate(original)
+        signature = preloss(original)
         spans = self.layout(len(original), count)
         blocks = [i for a, n in spans for i in range(a, a + n)]
         payload, faults = damage(original, mode, level)
@@ -212,7 +216,10 @@ class Volume:
             image = Path(tmp) / "deleted.img"
             out = Path(tmp) / "results"
             image.write_bytes(raw)
+            image.chmod(0o400)
+            started = time.perf_counter()
             report = recover(image, out)
+            reader_ms = elapsed(started)
             if (
                 report["source_sha256"] != sha(raw)
                 or report["threshold"] is not None
@@ -231,6 +238,17 @@ class Volume:
                     "invalid": g["attr"][:, 10].astype(int).tolist(),
                     "expected": g["values"].tolist(),
                 }
+            race = comparison(
+                image,
+                raw,
+                blocks[0] * BLOCK,
+                original,
+                reader_ms,
+                out,
+                report["outputs"],
+            )
+            output = []
+            proof = None
             used = set()
             rows = []
             for r in report["outputs"]:
@@ -243,6 +261,15 @@ class Volume:
                     if sha(data) != r["sha256"]:
                         raise ValueError("Changed export")
                 full = r["status"] == "review"
+                if r["header"] == blocks[0] * BLOCK:
+                    output = [
+                        encode_bytes(data[i : i + BLOCK])
+                        for i in range(0, len(data), BLOCK)
+                    ]
+                    if full:
+                        proof = signed_check(signature, data)
+                        if proof.get("restored") and proof["restored"] != sha(original):
+                            raise ValueError("Invalid signed result")
                 exact = full and data == original
                 preview = thumbnail(data) if full and not exact else None
                 rows.append(
@@ -267,6 +294,9 @@ class Volume:
                     }
                 )
             return {
+                "race": race,
+                "output": output,
+                "proof": proof,
                 "runs": spans,
                 "faults": [blocks[i] for i in faults],
                 "graph": graph,

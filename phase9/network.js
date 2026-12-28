@@ -189,6 +189,28 @@ class Network {
         c.fill();
       }
     }
+    if (!mini) {
+      c.save();
+      c.setLineDash([5, 6]);
+      for (const rejected of act.filter((a) => a.blocked && a.to !== index)) {
+        link(nodes[index], nodes[rejected.to], '#ff8279', 2);
+      }
+      c.setLineDash([]);
+      for (let i = 1; i < stage?.length; i++) {
+        const a = nodes[stage[i - 1]],
+          b = nodes[stage[i]];
+        if (!a || !b) continue;
+        c.shadowColor = '#ffa848';
+        c.shadowBlur = 8;
+        link(a, b, '#ffcb78', 3);
+        const f = reduced ? 0.57 : (t * 0.00055) % 1;
+        c.fillStyle = '#ffefc9';
+        c.beginPath();
+        c.arc(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, 3.5, 0, TAU);
+        c.fill();
+      }
+      c.restore();
+    }
     for (const p of nodes.slice().sort((a, b) => a.f - b.f)) {
       const chosen = p.i === index,
         lead = p.i === best?.to;
@@ -209,6 +231,13 @@ class Network {
       c.beginPath();
       c.arc(p.x, p.y, size, 0, TAU);
       c.fill();
+      if (!mini && stage?.includes(p.i)) {
+        c.strokeStyle = '#ffcb78';
+        c.lineWidth = 1.8;
+        c.beginPath();
+        c.arc(p.x, p.y, size + 8, 0, TAU);
+        c.stroke();
+      }
       if (chosen || p.i === this.hover) {
         c.strokeStyle = shade;
         c.lineWidth = 1.2;

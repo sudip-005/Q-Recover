@@ -7,10 +7,20 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from phase8.tables import RESULTS
+
 from .engine import LEVELS, NAMES, Volume, file_info, sample, weights
 
 BASE = Path(__file__).resolve().parent
-FILES = ("style.css", "disk.js", "network.js", "studio.js")
+FILES = (
+    "style.css",
+    "disk.js",
+    "network.js",
+    "studio.js",
+    "showcase.css",
+    "showcase.js",
+    "wall.js",
+)
 
 
 def encode(obj):
@@ -19,9 +29,34 @@ def encode(obj):
     )
 
 
+def benchmark():
+    """Keep historical results separate from new timings and simulated outcomes."""
+    text = (RESULTS / "phase8/TABLES.md").read_text()
+    readers, solvers = [], []
+    for line in text.splitlines():
+        if not line.startswith("| "):
+            continue
+        fields = [x.strip() for x in line.split("|")[1:-1]]
+        if fields[0] in ("Q-Recover", "Phase 3", "PhotoRec 7.2"):
+            counts = [list(map(int, f.split()[0].split("/"))) for f in fields[1:3]]
+            readers.append([fields[0], *counts, int(fields[3])])
+        elif fields[0] in (
+            "Beam",
+            "Greedy",
+            "Annealing",
+            "Genetic",
+            "Quantum-inspired",
+        ):
+            solvers.append(fields[:2])
+    if len(readers) != 3 or len(solvers) != 5:
+        raise ValueError("Missing study data")
+    return {"readers": readers, "solvers": solvers}
+
+
 def inputs(v, sources, token=None):
     return {
         "state": v.state,
+        "benchmark": benchmark(),
         "samples": [
             dict(file_info(b), name=name)
             for b, name in zip(sources, NAMES, strict=True)
@@ -63,7 +98,9 @@ def record(folder):
 
 def bundle(folder, out):
     base = json.loads((folder / "base.json").read_text())
+    base["benchmark"] = benchmark()
     traces = {}
+    pool = {}
     for i in range(len(NAMES)):
         for n in range(1, 9):
             for mode, levels in LEVELS.items():
@@ -74,7 +111,11 @@ def bundle(folder, out):
                     if trace["original"] != sample_info["hash"]:
                         raise ValueError("Sample differs from the recorded input")
                     sample_info["thumbnail"] = trace.pop("thumbnail")
+                    trace["output"] = [
+                        pool.setdefault(chunk, len(pool)) for chunk in trace["output"]
+                    ]
                     traces[key] = trace
+    base["pool"] = list(pool)
     raw = encode(traces).encode()
     base["packed"] = base64.b64encode(gzip.compress(raw, mtime=0)).decode()
     with out.open("x", encoding="utf-8") as f:
