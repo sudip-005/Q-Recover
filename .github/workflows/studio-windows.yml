@@ -10,11 +10,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
           path: Studio test
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           architecture: x64
@@ -32,4 +32,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           git archive --format=zip --output=folder.zip HEAD phase9
           Expand-Archive -LiteralPath folder.zip -DestinationPath "Folder only"
+          python phase9/windows/smoke.py "Folder only"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PIP_NO_INDEX = '1'
           python phase9/windows/smoke.py "Folder only"

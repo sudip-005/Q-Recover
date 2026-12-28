@@ -154,7 +154,11 @@ def main():
     else:
         parser = argparse.ArgumentParser(description=__doc__)
         parser.add_argument("--port", type=int, default=8090)
-        parser.add_argument("--open", action="store_true", help="Launch the default browser")
+        parser.add_argument(
+            "--open",
+            action=argparse.BooleanOptionalAction,
+            help="Launch the default browser",
+        )
         args = parser.parse_args()
         with site(args.port) as server:
             url = f"http://{server.authority}/"

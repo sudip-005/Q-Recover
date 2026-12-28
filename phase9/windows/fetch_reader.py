@@ -13,8 +13,12 @@ URL = f"https://codeload.github.com/sudip-005/Q-Recover/zip/{REV}"
 LIMIT = 16 * 1024 * 1024
 CORE = Path(__file__).resolve().parents[1] / ".runtime-win"
 FILES = {
-    "recover.py", "phase6/viewer.html", "phase8/__init__.py", "phase8/tables.py",
-    "results/phase8/TABLES.md", "results/phase6/frozen/model.json",
+    "recover.py",
+    "phase6/viewer.html",
+    "phase8/__init__.py",
+    "phase8/tables.py",
+    "results/phase8/TABLES.md",
+    "results/phase6/frozen/model.json",
     "results/phase61/lock.json",
     *(f"results/phase41/models/prefix{s}.npz" for s in (42, 43, 44)),
 }
@@ -23,6 +27,7 @@ FILES = {
 def unpack(source, target):
     # Select only names from the pinned manifest. Never extract archive paths.
     with ZipFile(source) as z:
+
         def checked(name, digest):
             item = z.getinfo(f"Q-Recover-{REV}/{name}")
             if item.file_size > LIMIT:
@@ -37,7 +42,8 @@ def unpack(source, target):
             digest, name = line.split("  ")
             if name in FILES or (
                 name.endswith(".py")
-                and name.split("/")[0] in {"baseline", "benchmark", "phase4", "phase5", "phase6"}
+                and name.split("/")[0]
+                in {"baseline", "benchmark", "phase4", "phase5", "phase6"}
             ):
                 data = checked(name, digest)
                 path = target / name

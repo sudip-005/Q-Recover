@@ -11,8 +11,8 @@ import numpy as np
 from .context import enrich
 from .graph import graph, read_volume
 from .prefix_score import METHODS, predict
-from .reader import predict as original
 from .reader import peak_kib, search
+from .reader import predict as original
 
 COMPARISON = ("gnn", "rule", *METHODS)
 

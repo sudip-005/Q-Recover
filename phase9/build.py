@@ -84,10 +84,16 @@ def inputs(v, sources, token=None):
 def render(data):
     template = (FRONTEND / "index.html").read_text(encoding="utf-8")
     for marker, paths in BUNDLES.items():
-        source = "".join((FRONTEND / path).read_text(encoding="utf-8") for path in paths)
+        source = "".join(
+            (FRONTEND / path).read_text(encoding="utf-8") for path in paths
+        )
         template = template.replace(f"/*{marker}*/", source)
-    template = template.replace("FONTDATA", (FRONTEND / "inter.b64").read_text(encoding="utf-8").strip())
-    template = template.replace("FONTLICENSE", (FRONTEND / "Inter-LICENSE.txt").read_text(encoding="utf-8"))
+    template = template.replace(
+        "FONTDATA", (FRONTEND / "inter.b64").read_text(encoding="utf-8").strip()
+    )
+    template = template.replace(
+        "FONTLICENSE", (FRONTEND / "Inter-LICENSE.txt").read_text(encoding="utf-8")
+    )
     return template.replace("/*DATA*/", encode(data))
 
 
@@ -121,7 +127,9 @@ def bundle(folder, out):
             for mode, levels in LEVELS.items():
                 for level in levels:
                     key = f"{i}-{n}-{mode}-{level}"
-                    trace = json.loads((folder / (key + ".json")).read_text(encoding="utf-8"))
+                    trace = json.loads(
+                        (folder / (key + ".json")).read_text(encoding="utf-8")
+                    )
                     sample_info = base["samples"][i]
                     if trace["original"] != sample_info["hash"]:
                         raise ValueError("Sample differs from the recorded input")

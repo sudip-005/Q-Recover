@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 
-from phase9.build import encode, render
 from phase9.backend.engine import (
     BLOCK,
     MAX_UPLOAD,
@@ -22,6 +21,7 @@ from phase9.backend.engine import (
     validate,
     weights,
 )
+from phase9.build import encode, render
 from phase9.serve import site
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -383,7 +383,9 @@ def test_portable_studio_matches_live_sources():
     assert data["token"] is None
     assert data["benchmark"] == benchmark()
     assert render(data) == page
-    trials = json.loads(gzip.decompress(base64.b64decode(data["packed"], validate=True)))
+    trials = json.loads(
+        gzip.decompress(base64.b64decode(data["packed"], validate=True))
+    )
     assert set(trials) == {
         f"{sample_id}-{pieces}-{mode}-{level}"
         for sample_id in range(len(NAMES))
