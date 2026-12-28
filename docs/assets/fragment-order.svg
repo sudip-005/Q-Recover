@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 342" width="1100" height="342" role="img" aria-labelledby="title desc">
+  <title id="title">Blue Ridge.jpg · Disk order and JPEG order</title>
+  <desc id="desc">Five fragments at clusters 165, 813, 1305, 3214 and 3733. The verified example reads clusters 813, 3214, 1305, 3733 and 165 in sequence. Lines connect the same fragment across the two rows.</desc>
+  <style>
+    text{font:600 21px "Segoe UI",Helvetica,Arial,sans-serif;fill:#ecf4fc}
+    .label{font:600 19px Consolas,"Liberation Mono",monospace;letter-spacing:1px;fill:#a9c9e0}
+    .pulse{opacity:0;stroke-dasharray:4 720;stroke-linecap:round}
+    @media(prefers-reduced-motion:no-preference){.pulse{animation:flow 6s linear infinite;animation-delay:var(--d)}}
+    @keyframes flow{0%{stroke-dashoffset:7;opacity:0}2%{opacity:1}17%{stroke-dashoffset:-705;opacity:1}18%,100%{stroke-dashoffset:-720;opacity:0}}
+  </style>
+  <rect width="1100" height="342" fill="#0c2032" rx="18"/>
+  <text x="34" y="38" class="label">DISK ORDER</text>
+  <text x="1066" y="38" class="label" text-anchor="end">Starting cluster</text>
+  <text x="34" y="318" class="label">JPEG ORDER</text>
+  <text x="1066" y="318" class="label" text-anchor="end">Bytes copied per fragment</text>
+  <g transform="translate(246 55)">
+    <rect x="0" width="188" height="57" rx="10" fill="#63efd5" opacity=".12"/>
+    <rect x="10" y="10" width="45" height="37" rx="6" fill="#63efd5"/>
+    <text x="32" y="36" style="fill:#102139" text-anchor="middle">F1</text>
+    <text x="118" y="36" text-anchor="middle">813</text>
+  </g>
+  <g transform="translate(36 230)">
+    <rect x="0" width="188" height="57" rx="10" fill="#63efd5" opacity=".12"/>
+    <rect x="10" y="10" width="45" height="37" rx="6" fill="#63efd5"/>
+    <text x="32" y="36" style="fill:#102139" text-anchor="middle">F1</text>
+    <text x="118" y="36" text-anchor="middle">32,768</text>
+  </g>
+  <g fill="none" stroke="#63efd5"><path d="M340 112 C340 182 130 158 130 230" stroke-width="4" opacity=".64"/>
+    <path d="M340 112 C340 182 130 158 130 230" pathLength="700" class="pulse" stroke-width="9" style="--d:0s"/></g>
+  <g transform="translate(666 55)">
+    <rect x="0" width="188" height="57" rx="10" fill="#9cbcff" opacity=".12"/>
+    <rect x="10" y="10" width="45" height="37" rx="6" fill="#9cbcff"/>
+    <text x="32" y="36" style="fill:#102139" text-anchor="middle">F2</text>
+    <text x="118" y="36" text-anchor="middle">3,214</text>
+  </g>
+  <g transform="translate(246 230)">
+    <rect x="0" width="188" height="57" rx="10" fill="#9cbcff" opacity=".12"/>
+    <rect x="10" y="10" width="45" height="37" rx="6" fill="#9cbcff"/>
+    <text x="32" y="36" style="fill:#102139" text-anchor="middle">F2</text>
+    <text x="118" y="36" text-anchor="middle">32,768</text>
+  </g>
+  <g fill="none" stroke="#9cbcff"><path d="M760 112 C760 182 340 158 340 230" stroke-width="4" opacity=".64"/>
+    <path d="M760 112 C760 182 340 158 340 230" pathLength="700" class="pulse" stroke-width="9" style="--d:1s"/></g>
+  <g transform="translate(456 55)">
+    <rect x="0" width="188" height="57" rx="10" fill="#ffc879" opacity=".12"/>
+    <rect x="10" y="10" width="45" height="37" rx="6" fill="#ffc879"/>
+    <text x="32" y="36" style="fill:#102139" text-anchor="middle">F3</text>
+    <text x="118" y="36" text-anchor="middle">1,305</text>
+  </g>
+  <g transform="translate(456 230)">
+    <rect x="0" width="188" height="57" rx="10" fill="#ffc879" opacity=".12"/>
+    <rect x="10" y="10" width="45" height="37" rx="6" fill="#ffc879"/>
+    <text x="32" y="36" style="fill:#102139" text-anchor="middle">F3</text>
+    <text x="118" y="36" text-anchor="middle">32,768</text>
+  </g>
+  <g fill="none" stroke="#ffc879"><path d="M550 112 C550 182 550 158 550 230" stroke-width="4" opacity=".64"/>
+    <path d="M550 112 C550 182 550 158 550 230" pathLength="700" class="pulse" stroke-width="9" style="--d:2s"/></g>
+  <g transform="translate(876 55)">
+    <rect x="0" width="188" height="57" rx="10" fill="#bfacff" opacity=".12"/>
+    <rect x="10" y="10" width="45" height="37" rx="6" fill="#bfacff"/>
+    <text x="32" y="36" style="fill:#102139" text-anchor="middle">F4</text>
+    <text x="118" y="36" text-anchor="middle">3,733</text>
+  </g>
+  <g transform="translate(666 230)">
+    <rect x="0" width="188" height="57" rx="10" fill="#bfacff" opacity=".12"/>
+    <rect x="10" y="10" width="45" height="37" rx="6" fill="#bfacff"/>
+    <text x="32" y="36" style="fill:#102139" text-anchor="middle">F4</text>
+    <text x="118" y="36" text-anchor="middle">32,768</text>
+  </g>
+  <g fill="none" stroke="#bfacff"><path d="M970 112 C970 182 760 158 760 230" stroke-width="4" opacity=".64"/>
+    <path d="M970 112 C970 182 760 158 760 230" pathLength="700" class="pulse" stroke-width="9" style="--d:3s"/></g>
+  <g transform="translate(36 55)">
+    <rect x="0" width="188" height="57" rx="10" fill="#ff9fa8" opacity=".12"/>
+    <rect x="10" y="10" width="45" height="37" rx="6" fill="#ff9fa8"/>
+    <text x="32" y="36" style="fill:#102139" text-anchor="middle">F5</text>
+    <text x="118" y="36" text-anchor="middle">165</text>
+  </g>
+  <g transform="translate(876 230)">
+    <rect x="0" width="188" height="57" rx="10" fill="#ff9fa8" opacity=".12"/>
+    <rect x="10" y="10" width="45" height="37" rx="6" fill="#ff9fa8"/>
+    <text x="32" y="36" style="fill:#102139" text-anchor="middle">F5</text>
+    <text x="118" y="36" text-anchor="middle">26,773</text>
+  </g>
+  <g fill="none" stroke="#ff9fa8"><path d="M130 112 C130 182 970 158 970 230" stroke-width="4" opacity=".64"/>
+    <path d="M130 112 C130 182 970 158 970 230" pathLength="700" class="pulse" stroke-width="9" style="--d:4s"/></g>
+</svg>
