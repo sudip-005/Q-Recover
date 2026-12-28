@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 
-from phase9.build import encode, render
 from phase9.backend.engine import (
     BLOCK,
     MAX_UPLOAD,
@@ -22,12 +21,11 @@ from phase9.backend.engine import (
     validate,
     weights,
 )
+from phase9.build import encode, render
 from phase9.serve import site
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "frontend"
-
-ntfs = pytest.mark.skipif(not shutil.which("mkntfs"), reason="Needs mkntfs")
 
 
 @pytest.fixture(scope="module")
@@ -80,7 +78,6 @@ def test_invalid_upload(original):
             validate(data)
 
 
-@ntfs
 def test_nonoverlapping_layout(disk):
     for length in [8 * BLOCK, MAX_UPLOAD - 1, MAX_UPLOAD]:
         for count in range(1, 9):
@@ -99,7 +96,6 @@ def test_nonoverlapping_layout(disk):
             disk.layout(MAX_UPLOAD, count)
 
 
-@ntfs
 @pytest.mark.parametrize(
     "mode,level", [("clean", 0), ("flip", 1), ("overwrite", 5), ("overwrite", 100)]
 )
@@ -127,11 +123,10 @@ def test_blind_replay(disk, original, mode, level):
         assert row["state"] == "partial" and not row["exact"] and not row["preview"]
 
 
-@ntfs
 @pytest.mark.skipif(not shutil.which("node"), reason="Needs Node for browser parity")
 def test_browser_scores_and_fail_closed(disk, original):
     graph = disk.simulate(original, 4, "clean", 0)["graph"]
-    code = (WEB / "9.4-gnn-explorer/network.js").read_text()
+    code = (WEB / "9.4-gnn-explorer/network.js").read_text(encoding="utf-8")
     check = """
 const assert = require('node:assert/strict');
 const {g,nets} = JSON.parse(require('node:fs').readFileSync(0,'utf8'));
@@ -160,7 +155,6 @@ def test_inline_encoding():
     assert "function predict(" in body and "class Disk" in body
 
 
-@ntfs
 def test_loopback_requests():
     with site(0) as server:
         t = threading.Thread(target=server.serve_forever, daemon=True)
@@ -229,7 +223,6 @@ def test_comparison_rejects_invented_bytes(tmp_path):
     assert assess(tmp_path, [record], b"yes", 0, b"no", 2)["status"] == "different"
 
 
-@ntfs
 def test_optional_photorec(disk, original, monkeypatch):
     from phase9.backend import compare
 
@@ -245,7 +238,7 @@ def test_optional_photorec(disk, original, monkeypatch):
     reason="Needs Node and C++ for the hardware protocol check",
 )
 def test_serial_protocol(tmp_path):
-    js = (WEB / "9.8-led-wall/wall.js").read_text()
+    js = (WEB / "9.8-led-wall/wall.js").read_text(encoding="utf-8")
     # Use the exact JS encoder from the app on a virtual 4,096-cluster disk.
     output = subprocess.check_output(
         [
@@ -297,10 +290,9 @@ int main(){
     )
 
 
-@ntfs
 @pytest.mark.skipif(not shutil.which("node"), reason="Needs Node with WebCrypto")
 def test_browser_verifies_only_the_target(disk, original):
-    js = (WEB / "9.6-integrity-lab/integrity.js").read_text()
+    js = (WEB / "9.6-integrity-lab/integrity.js").read_text(encoding="utf-8")
     trace = disk.simulate(original, 4, "flip", 1)
     assert trace["race"][0]["status"] == "different"
     assert trace["race"][0]["hash"] == trace["rows"][0]["hash"]
@@ -333,7 +325,6 @@ const t=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
     )
 
 
-@ntfs
 def test_custom_photo_loopback():
     """Exercise the real local worker with an input outside the portable set."""
     image = sample(0, variant=3)
@@ -392,7 +383,9 @@ def test_portable_studio_matches_live_sources():
     assert data["token"] is None
     assert data["benchmark"] == benchmark()
     assert render(data) == page
-    trials = json.loads(gzip.decompress(base64.b64decode(data["packed"], validate=True)))
+    trials = json.loads(
+        gzip.decompress(base64.b64decode(data["packed"], validate=True))
+    )
     assert set(trials) == {
         f"{sample_id}-{pieces}-{mode}-{level}"
         for sample_id in range(len(NAMES))

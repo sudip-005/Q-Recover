@@ -1,15 +1,52 @@
 # Q-Recover Studio · Phase 9
 
-Explore deletion and JPEG recovery with a virtual NTFS disk, a 3D fragment graph and real reader comparisons. Pick one of the two ways to run the app.
+Explore deletion and JPEG recovery with a virtual NTFS disk, a 3D fragment graph and real reader comparisons. Choose a launch method below.
 
 | Mode | How to start | What it runs |
 | --- | --- | --- |
 | **Offline demo** | Save [Q_Recover_Studio.html](Q_Recover_Studio.html) with **Download raw file** and open it in a recent desktop browser. | 312 recorded simulations, in-browser ranking and signed verification. Works without Python, an internet connection or hardware. |
-| **Live website** | Run `bash run.sh` in this directory and open [127.0.0.1:8090](http://127.0.0.1:8090/). | Python serves the website, creates disposable disk images and runs the reader. You can import a JPEG of your own. |
+| **Windows live website** | Double-click [run.cmd](run.cmd) in the extracted folder. | The website and Python backend start together. Supports your own JPEGs and live recovery. |
+| **Linux live website** | Run `bash run.sh` in this directory and open [127.0.0.1:8090](http://127.0.0.1:8090/). | Python serves the website, creates disposable disk images and runs the reader. You can import a JPEG of your own. |
 
 ## Start the full application
 
-Use Linux x86-64, or Ubuntu 24.04 inside **WSL 2** on Windows. In the Ubuntu terminal, install the system tools once.
+### Windows 10 or 11 · x64
+
+You can run the live Studio directly on Windows. Python is the only required installation. You can skip Python and open [the offline page](Q_Recover_Studio.html) if you just want the guided tour.
+
+1. Install [Python 3.12 for Windows](https://www.python.org/downloads/release/python-31210/) using **Windows installer (64-bit)**. Keep pip and the Python launcher enabled and select **Add python.exe to PATH**. Skip this step if you have 64-bit Python 3.12.
+2. [Download the project ZIP](https://github.com/sudip-005/Q-Recover/archive/refs/heads/main.zip). Right-click it and choose **Extract All**. Use a short writable path such as `C:\Projects`. You can also use an up-to-date Git checkout.
+3. Open **Q-Recover-main → phase9** in File Explorer. Double-click [run.cmd](run.cmd). With file extensions hidden, look for **run** of type **Windows Command Script**.
+4. Keep the console open while you use Studio. The launcher opens your default browser. If needed, open [127.0.0.1:8090](http://127.0.0.1:8090/) in Edge or Chrome.
+5. Choose **Demo tour** or **Target file → Import JPEG**. Stop Studio with **Ctrl+C**. Start it again with the same launcher.
+
+On first launch, Studio downloads the [pinned Windows packages](windows/requirements.txt) into its own environment. Later launches reuse it. The included x64 decoder and blank NTFS image work without Ubuntu, WSL, Docker, a compiler, or a physical drive. The optional PhotoRec lane requires `photorec_win.exe` on PATH. With that lane unavailable, the two built-in readers still run.
+
+**If you have only the phase9 folder**, keep its name. On first launch [the helper](windows/fetch_reader.py) downloads a pinned GitHub archive, checks its inventory and file hashes, then caches the shared reader and models under `.runtime-win`. The full ZIP avoids that download.
+
+<details>
+<summary>Windows troubleshooting and checks</summary>
+
+Run these commands individually in PowerShell from the extracted `phase9` folder.
+
+```powershell
+py -3.12 --version
+.\run.cmd --test
+.\run.cmd --port 8091
+```
+
+- If port 8090 is busy, the last command starts Studio at [127.0.0.1:8091](http://127.0.0.1:8091/).
+- If Python cannot be found, rerun the 64-bit installer and enable the launcher and PATH options. Reopen the terminal.
+- If the project moved, close Studio and rename `.venv-win` to `.venv-win-old` before restarting. The launcher creates a new environment.
+- If downloads are blocked, use the offline HTML page. A decoder or policy checksum error calls for a fresh ZIP. Keep the integrity checks enabled.
+
+[Windows build notes](windows/README.md) · [Windows test workflow](../.github/workflows/studio-windows.yml)
+
+</details>
+
+### Linux · x86-64
+
+Use Ubuntu 24.04 or a compatible system. Install the system tools once.
 
 ```bash
 sudo apt-get update
@@ -50,11 +87,11 @@ The [website template](frontend/index.html) and shared styles live in [frontend]
 
 | Component | Responsibility |
 | --- | --- |
-| [run.sh](run.sh) and [serve.py](serve.py) | Prepare the environment and start the local Python service. The existing `python -m phase9.serve` entry point remains available. |
+| [run.cmd](run.cmd), [run.sh](run.sh) and [serve.py](serve.py) | Prepare the environment and start the local Python service. The existing `python -m phase9.serve` entry point remains available. |
 | [backend/serve.py](backend/serve.py) | Serve the page at `GET /` and dispatch `POST /trial/…` requests to bounded, temporary workers. |
 | [backend/engine.py](backend/engine.py) | Validate input, place and damage fragments, run the recovery engine and collect evidence. |
 | [backend/compare.py](backend/compare.py) | Compare the three readers against a shared fixture and check pre-loss evidence separately. |
-| [tests](tests/test_phase9.py) | Run `bash run.sh --test` here to check the backend, graph, portable page, integrity checks and display protocol. Node.js 22+ and g++ enable the optional browser parity and hardware parser checks. |
+| [tests](tests/test_phase9.py) | Run `.\run.cmd --test` on Windows or `bash run.sh --test` on Linux to check the backend, graph, portable page, integrity checks and display protocol. Node.js 22+ and g++ enable the optional browser parity and hardware parser checks. |
 | [hardware](hardware/) | Optional ESP32 firmware and setup. The on-screen wall works without a board. |
 
 **Blind automatic approval remains disabled.** A quiet warning screen cannot prove that a recovered JPEG matches the pre-loss original.
@@ -97,7 +134,7 @@ History exists only in the current tab. Exported JSON includes filenames, hashes
 
 ## How the experiment works
 
-- **Placement.** The [simulator](backend/engine.py) formats a disposable 16 MiB NTFS image. It reads the allocation bitmap, places generated background bytes and unrelated JPEG runs, and scatters the target into free space. The switch models deletion logically. It does not delete operating system files or simulate NTFS directory updates. The platter is an illustration of 4,096 logical clusters, each 4 KiB.
+- **Placement.** The [simulator](backend/engine.py) copies a checked, empty 16 MiB NTFS image into a temporary directory. It reads the allocation bitmap, places generated background bytes and unrelated JPEG runs, and scatters the target into free space. The switch models deletion logically. It does not delete operating system files or simulate NTFS directory updates. The platter is an illustration of 4,096 logical clusters, each 4 KiB.
 - **Faults.** Bit flips affect 1, 2, 4, 8, 32 or 100 distinct bytes within the scan, preserving the first cluster and end marker. Overwrite replaces the last 5, 10, 25, 50, 75 or 100 percent of the file's clusters, rounded up. Inputs and damage seeds are fixed so the presentation is repeatable.
 - **Evidence.** The blind reader receives the image without the target map, original file or a reference index. Studio checks each output against its physical extents and compares bytes to the lab original only after search. An exact match is a lab measurement. A decodable review candidate can still be wrong. Incomplete output never gets a fabricated preview.
 - **Graph.** The [browser implementation](frontend/9.4-gnn-explorer/network.js) executes the three frozen networks on reader features, pools incoming messages by maximum, and checks the mean logits against Python within 0.0001. It displays a per-source softmax including Stop and blocked actions. These are relative scores. A high score does not establish integrity. The 3D graph shows candidate relationships. Step through visits disk order, which can differ from the search path.
@@ -117,7 +154,7 @@ The portable page deduplicates actual reader output in 4 KiB chunks. It reassemb
 
 ## Rebuild and verify
 
-With a full checkout, run the following from inside `phase9/` after the launcher has completed setup. Choose a fresh output filename. Building the portable page runs 312 cases across three generated JPEGs, eight fragment counts and thirteen damage settings. The builder embeds compressed traces, sample images, model weights, JavaScript, CSS and [Inter with its license](frontend/Inter-LICENSE.txt). It takes several minutes. The page does not load remote assets.
+On Linux with a full checkout, run the following from inside `phase9/` after the launcher has completed setup. Choose a fresh output filename. Building the portable page runs 312 cases across three generated JPEGs, eight fragment counts and thirteen damage settings. The builder embeds compressed traces, sample images, model weights, JavaScript, CSS and [Inter with its license](frontend/Inter-LICENSE.txt). It takes several minutes. The page does not load remote assets.
 
 ```bash
 bash run.sh --test
@@ -125,7 +162,7 @@ bash run.sh --test
 (cd .. && phase9/.venv/bin/python -m phase8.release)
 ```
 
-Use Node.js 22 or later for the browser parity and Web Crypto tests, and g++ for the firmware parser test. Integration tests require `mkntfs` and the compiled decoder. The complete repository test suite additionally requires the [development dependencies](../PHASE8.md).
+Use Node.js 22 or later for the browser parity and Web Crypto tests, and g++ for the firmware parser test. Studio uses its packaged NTFS template. The wider Linux benchmark suite still needs `mkntfs`. The complete repository test suite additionally requires the [development dependencies](../PHASE8.md).
 
 The generated page is written next to the repository. After changing the frontend, rebuild and replace the tracked portable page once you have checked it. The tests check every bundled script and all 312 case keys.
 

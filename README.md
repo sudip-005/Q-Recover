@@ -37,9 +37,17 @@ The portable page replays **312 recorded cases** and computes graph scores and s
 
 ## Run Studio locally
 
-Use **Linux x86-64** or **Ubuntu 24.04 in WSL 2** on Windows, with Python 3.12. Start in a new working directory. The included model weights run on a CPU.
+### Windows 10 or 11 · x64
 
-### 1. Install the tools and clone the project
+1. Install [Python 3.12 for Windows](https://www.python.org/downloads/release/python-31210/) using **Windows installer (64-bit)**. Select **Add python.exe to PATH**.
+2. [Download the ZIP](https://github.com/sudip-005/Q-Recover/archive/refs/heads/main.zip), choose **Extract All**, and open **Q-Recover-main → phase9**.
+3. Double-click [run.cmd](phase9/run.cmd). Keep the console open. The browser opens automatically at [127.0.0.1:8090](http://127.0.0.1:8090/).
+
+The first launch installs the required Python packages. The live backend and website run together on Windows without Ubuntu or WSL. Choose **Demo tour** or try your own JPEG below. [Windows help and tests](phase9/README.md#windows-10-or-11--x64).
+
+### Linux · x86-64
+
+These commands use Ubuntu 24.04 and Python 3.12.
 
 ```bash
 sudo apt-get update
@@ -49,7 +57,7 @@ git -c core.autocrlf=false clone --branch main https://github.com/sudip-005/Q-Re
 cd Q-Recover
 ```
 
-### 2. Launch the frontend and backend together
+Launch the frontend and backend together.
 
 ```bash
 bash phase9/run.sh
@@ -59,14 +67,14 @@ The [phase9 folder](phase9/) contains [all eight subphases](phase9/frontend/), t
 
 Open **[http://127.0.0.1:8090/](http://127.0.0.1:8090/)** on the same computer. Keep the terminal open. Stop the service with **Ctrl+C**. If the port is busy, run `bash phase9/run.sh --port 8091` and use the printed address.
 
-### 3. Try a photo you own
+### Try a photo you own
 
 Choose **Target file → Import JPEG**. Use a trusted, baseline, single-scan RGB or grayscale JPEG from 32 KiB to 1 MiB, at least 48 pixels per side and at most four million pixels. Start with one fragment and no damage. Repeat with five fragments, then introduce one bit flip. Compare the hashes in **History**.
 
 <details>
 <summary><strong>Restart Studio, build a portable copy or fix a missing dependency</strong></summary>
 
-From the repository root, use the same command to restart the service. No separate frontend server is needed.
+On Windows, double-click [run.cmd](phase9/run.cmd) again. On Linux, use these commands at the repository root.
 
 ```bash
 command -v mkntfs ntfscp photorec
@@ -78,7 +86,7 @@ bash phase9/run.sh
 - **Import JPEG missing** — Use the local server. The portable file contains fixed cases.
 - **Rebuild the portable page** — Run `phase9/.venv/bin/python -m phase9.build ../Q_Recover_Studio.html`. Choose a fresh filename and allow several minutes for all 312 cases.
 
-[Windows setup and troubleshooting](docs/Q_Recover_Manual.md) · [Studio requirements and controls](phase9/README.md)
+[Windows setup and troubleshooting](phase9/README.md#windows-10-or-11--x64) · [Studio requirements and controls](phase9/README.md)
 
 </details>
 
@@ -100,7 +108,7 @@ The diagram uses the recorded *Blue Ridge.jpg* run. Each NTFS cluster is 4,096 b
 
 ## Run a real recovery exercise
 
-After setup, stop Studio or use a second terminal at the repository root. The following commands generate a **16 MiB NTFS practice image** and run the same reader twice. Use new output directories each time.
+For the research commands below, use the Linux environment and a terminal at the repository root. The following commands generate a **16 MiB NTFS practice image** and run the same reader twice. Use new output directories each time.
 
 ```bash
 source phase9/.venv/bin/activate

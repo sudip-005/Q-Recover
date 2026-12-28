@@ -7,3 +7,10 @@ phase9/run.sh text eol=lf
 docs/Repository_File_Index.csv text eol=lf linguist-generated=true
 docs/Command_Reference.md text eol=lf linguist-generated=true
 docs/Q_Recover_Manual.md text eol=lf linguist-generated=true
+# Keep the frozen policy and detector hashes stable on Git for Windows.
+phase6/screen.py text eol=lf
+results/phase6/frozen/model.json text eol=lf
+results/phase61/lock.json text eol=lf
+phase9/*.cmd text eol=crlf
+phase9/windows/*.dll binary
+phase9/backend/*.xz binary

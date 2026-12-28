@@ -3,3 +3,5 @@
 .runtime.????????/
 __pycache__/
 .pytest_cache/
+.venv-win/
+.runtime-win/

@@ -5,7 +5,6 @@ import hashlib
 import json
 import math
 import random
-import resource
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -16,7 +15,7 @@ from baseline import carve as jpeg
 from phase4.context import contextual
 from phase4.graph import BLOCK, read_volume
 from phase4.prefix_score import predict
-from phase4.reader import STOP, export, extent_key, path_extents
+from phase4.reader import STOP, export, extent_key, path_extents, peak_kib
 from phase4.reader import search as reference
 
 from .search import METHODS, SEEDS, Budget, State, solve
@@ -359,7 +358,7 @@ def recover(image, out, models, configs, *, calls=CALLS, ms=MILLISECONDS):
             "base_seconds": base,
             "search_export_seconds": elapsed,
             "seconds": base + elapsed + (0 if primary else guard_seconds),
-            "peak_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+            "peak_kib": peak_kib(),
         }
         if folder != out and (out / "actions.npz").exists():
             (folder / "actions.npz").hardlink_to(out / "actions.npz")

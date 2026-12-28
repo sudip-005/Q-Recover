@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import math
+import sys
 from collections import Counter
 from itertools import pairwise
 from pathlib import Path
@@ -27,7 +28,12 @@ MAX_THIRD_EDGE = 16.0
 MAX_INTERIOR_EDGE = 48.0
 MIN_MARGIN = 2.0
 
-_decoder = ctypes.CDLL(str(Path(__file__).with_name("decoder.so")))
+if sys.platform == "win32":
+    from phase9.windows import load_decoder
+
+    _decoder = load_decoder()
+else:
+    _decoder = ctypes.CDLL(str(Path(__file__).with_name("decoder.so")))
 _edge = _decoder.block_edge_profile
 _edge.argtypes = (
     ctypes.c_char_p,

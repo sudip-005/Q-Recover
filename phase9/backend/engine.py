@@ -2,6 +2,7 @@
 
 import base64
 import io
+import lzma
 import math
 import random
 import time
@@ -12,7 +13,7 @@ import numpy as np
 from PIL import Image
 
 from baseline.carve import foreign, random_residue, scan_offset
-from benchmark.volume import BLOCK, SIZE, allocated, bitmap, format_volume
+from benchmark.volume import BLOCK, SIZE, allocated, bitmap
 from phase4.prefix_score import features
 from phase5.reader import MODELS, PINNED
 from phase6.reader import check_bytes, recover, sha
@@ -147,9 +148,18 @@ class Volume:
 
     def __init__(self, root):
         image = root / "empty.img"
-        format_volume(image)
+        # Every trial starts from a fresh copy of an empty mkntfs image.
+        # Keep the NTFS reader and bitmap checks identical on both platforms.
+        with lzma.open(Path(__file__).with_name("blank.ntfs.xz")) as source:
+            blank = source.read(SIZE + 1)
+        if len(blank) != SIZE or sha(blank) != (
+            "e5ab417ddea42c232d42f375709c7d5315785edb3badb0ec075ce3f1865913d5"
+        ):
+            raise ValueError("Invalid Studio NTFS template")
+        with image.open("xb") as output:
+            output.write(blank)
         self.bits = bitmap(image)
-        self.base = bytearray(image.read_bytes())
+        self.base = bytearray(blank)
         self.state = [1 if allocated(self.bits, c) else 0 for c in range(N)]
         # Unrelated unallocated JPEG runs force the ranker to evaluate alternatives.
         decoy = sample(1, variant=1)
